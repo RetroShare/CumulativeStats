@@ -1,0 +1,40 @@
+# Qt/qmake generated build files
+Makefile
+Makefile.*
+*.mk
+
+# qmake build directories and generated intermediates
+debug/
+release/
+lib/
+temp/
+build/
+*.o
+*.obj
+*.a
+*.so
+*.dll
+*.dll.a
+*.dylib
+
+# Qt generated files
+moc_*.cpp
+qrc_*.cpp
+ui_*.h
+.qmake.stash
+
+# Qt Creator / IDE user files
+*.pro.user
+*.pro.user.*
+*.creator.user
+.vs/
+.vscode/
+
+# Operating-system files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Crash dumps and local logs
+*.stackdump
+*.log

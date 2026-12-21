@@ -1,0 +1,5 @@
+<RCC>
+    <qresource prefix="/CumulativeStats/icons">
+        <file alias="stats.svg">stats.svg</file>
+    </qresource>
+</RCC>
