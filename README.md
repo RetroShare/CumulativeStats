@@ -7,7 +7,8 @@ It displays:
 - cumulative traffic by friend;
 - cumulative traffic by service;
 - bar charts and pie charts for the top ten entries;
-- lifetime statistics or statistics accumulated during the current session;
+- lifetime statistics (saved across restarts) or statistics of the current session;
+- tables with all friends and services;
 - configurable Qt Charts themes;
 - a button to clear cumulative traffic statistics.
 
@@ -67,6 +68,7 @@ directory used by the other plugins.
 ## Files
 
 - `CumulativeStatsPlugin.cpp/.h` — RetroShare plugin entry point and metadata;
+- `CumulativeStatsStore.cpp/.h` — collects the traffic totals and saves them;
 - `CumulativeStatsWidget.cpp/.h` — statistics page and chart implementation;
 - `CumulativeStats_images.qrc` and `stats.svg` — plugin page icon;
 - `CumulativeStats.pro` — qmake project file.
@@ -74,6 +76,22 @@ directory used by the other plugins.
 ## Notes
 
 The plugin reads statistics through RetroShare's existing `rsConfig` and
-`rsPeers` interfaces. It does not create a new network service or persistent
-database. The clear action changes RetroShare's cumulative statistics, so it
-asks for confirmation before clearing them.
+`rsPeers` interfaces and does not create a new network service. It collects
+traffic from the start of RetroShare, also while its page is not visible:
+
+- **Friends** uses the byte counters of the connections, i.e. the bytes really
+  sent and received.
+- **Services** adds up the one-second traffic chunks reported by libretroshare,
+  based on the size of the items when they are queued or received. The totals
+  can therefore differ slightly from the Friends page. A chunk can be missed if
+  the GUI is blocked for more than about a second.
+
+It does not use `rsConfig->getCumulativeTrafficByPeer()` and
+`getCumulativeTrafficByService()`, because their results depend on how often they
+are called. The numbers will therefore not match other programs using them.
+
+Lifetime statistics start with the first use of this plugin version. They are
+saved in RetroShare's encrypted configuration (`cumulativestats.cfg`) about once
+an hour and when RetroShare is closed. The clear action deletes the plugin's
+saved and session statistics after asking for confirmation. It does not touch
+the statistics kept by libretroshare.

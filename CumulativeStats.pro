@@ -4,6 +4,6 @@ TARGET = CumulativeStats
 DESTDIR = lib
 QT += widgets network xml charts
 
-SOURCES += CumulativeStatsPlugin.cpp CumulativeStatsWidget.cpp
-HEADERS += CumulativeStatsPlugin.h CumulativeStatsWidget.h
+SOURCES += CumulativeStatsPlugin.cpp CumulativeStatsStore.cpp CumulativeStatsWidget.cpp
+HEADERS += CumulativeStatsPlugin.h CumulativeStatsStore.h CumulativeStatsWidget.h
 RESOURCES += CumulativeStats_images.qrc

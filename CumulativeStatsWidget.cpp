@@ -19,6 +19,10 @@
  *******************************************************************************/
 
 #include "CumulativeStatsWidget.h"
+#include "CumulativeStatsStore.h"
+
+#include <algorithm>
+#include <vector>
 
 #include <QComboBox>
 #include <QVBoxLayout>
@@ -31,6 +35,7 @@
 #include <QMessageBox>
 #include <QSplitter>
 #include <QStackedWidget>
+#include <QTimer>
 
 // Qt Charts includes
 #include <QBarSeries>
@@ -64,8 +69,37 @@ public:
     }
 };
 
-CumulativeStatsWidget::CumulativeStatsWidget(QWidget *parent)
+namespace {
+
+const int MAX_CHART_ITEMS = 10; // the charts show the top 10 for readability, the tables show everything
+
+// Sort by total traffic (bytes in + bytes out), descending
+template<class KEY>
+std::vector<std::pair<KEY, RsCumulativeTrafficStats>> sortedByTraffic(const std::map<KEY, RsCumulativeTrafficStats>& stats)
+{
+    typedef std::pair<KEY, RsCumulativeTrafficStats> Entry;
+    std::vector<Entry> result(stats.begin(), stats.end());
+    std::sort(result.begin(), result.end(), [](const Entry& a, const Entry& b) {
+        return (a.second.bytesIn + a.second.bytesOut) > (b.second.bytesIn + b.second.bytesOut);
+    });
+    return result;
+}
+
+// QBarCategoryAxis drops duplicate categories, which would shift the bars
+QString uniqueCategory(const QStringList& categories, const QString& name)
+{
+    QString unique = name;
+    for (int i = 2; categories.contains(unique); ++i)
+        unique = QString("%1 #%2").arg(name).arg(i);
+    return unique;
+}
+
+} // namespace
+
+CumulativeStatsWidget::CumulativeStatsWidget(CumulativeStatsStore *store, QWidget *parent)
     : RsAutoUpdatePage(5000, parent)  // 5 seconds to reduce CPU usage
+    , mUseSessionStats(false)
+    , mStore(store)
 {
     QVBoxLayout *mainLayout = new QVBoxLayout(this);
     
@@ -113,9 +147,9 @@ CumulativeStatsWidget::CumulativeStatsWidget(QWidget *parent)
     connect(themeComboBox, QOverload<int>::of(&QComboBox::currentIndexChanged),
             this, &CumulativeStatsWidget::updateTheme);
             
-    modeToggleButton = new QPushButton(tr("Show Session Stats Only"), this);
-    modeToggleButton->setToolTip(tr("Click to view Lifetime Stats"));
+    modeToggleButton = new QPushButton(this);
     modeToggleButton->setCheckable(true);
+    updateModeButton();
     connect(modeToggleButton, &QPushButton::toggled, this, &CumulativeStatsWidget::toggleStatsMode);
     
     // Bar Chart for friends
@@ -198,6 +232,11 @@ CumulativeStatsWidget::CumulativeStatsWidget(QWidget *parent)
     
     // load settings
     processSettings(true);
+    
+    // Collect traffic all the time. The display is only refreshed while the page is visible.
+    mSampleTimer = new QTimer(this);
+    connect(mSampleTimer, &QTimer::timeout, this, [this]() { mStore->sample(); });
+    mSampleTimer->start(CumulativeStatsStore::SAMPLE_PERIOD_MS);
 }
 
 CumulativeStatsWidget::~CumulativeStatsWidget()
@@ -217,10 +256,7 @@ void CumulativeStatsWidget::updateDisplay()
 
 void CumulativeStatsWidget::updatePeerStats()
 {
-    if (!rsConfig) return;
-    
-    std::map<RsPeerId, RsCumulativeTrafficStats> stats;
-    if (!rsConfig->getCumulativeTrafficByPeer(stats)) return;
+    const auto stats = sortedByTraffic(mStore->peerStats(mUseSessionStats));
     
     // Clear existing charts - remove series AND axes to prevent accumulation
     peerBarChartView->chart()->removeAllSeries();
@@ -241,35 +277,45 @@ void CumulativeStatsWidget::updatePeerStats()
     peerTree->clear();
     
     int count = 0;
-    const int maxItems = 10; // Limit to top 10 for readability
     
     for (const auto& kv : stats) {
-        if (count >= maxItems) break;
-        
+        QString fullName;
         RsPeerDetails details;
-        rsPeers->getPeerDetails(kv.first, details);
-        QString name = QString::fromUtf8(details.name.c_str());
-        if (name.length() > 20) name = name.left(17) + "...";
+        if (rsPeers && rsPeers->getPeerDetails(kv.first, details)) {
+            fullName = QString::fromUtf8(details.name.c_str());
+            if (!details.location.empty())
+                fullName += " (" + QString::fromUtf8(details.location.c_str()) + ")";
+        } else {
+            // no longer a friend
+            fullName = QString::fromStdString(kv.first.toStdString());
+        }
         
-        categories << name;
-        
-        // Bar chart data (convert to MB for better scale)
-        double mbIn = kv.second.bytesIn / (1024.0 * 1024.0);
-        double mbOut = kv.second.bytesOut / (1024.0 * 1024.0);
-        *bytesInSet << mbIn;
-        *bytesOutSet << mbOut;
-        
-        // Pie chart data (total)
         uint64_t total = kv.second.bytesIn + kv.second.bytesOut;
-        if (total > 0) {
-            QPieSlice *slice = pieSeries->append(name, (double)total);
-            slice->setLabelVisible(true);
-            slice->setLabel(QString("%1: %2").arg(name).arg(formatSize(total)));
+        
+        if (count < MAX_CHART_ITEMS) {
+            QString name = fullName;
+            if (name.length() > 20) name = name.left(17) + "...";
+            name = uniqueCategory(categories, name);
+            
+            categories << name;
+            
+            // Bar chart data (convert to MB for better scale)
+            double mbIn = kv.second.bytesIn / (1024.0 * 1024.0);
+            double mbOut = kv.second.bytesOut / (1024.0 * 1024.0);
+            *bytesInSet << mbIn;
+            *bytesOutSet << mbOut;
+            
+            // Pie chart data (total)
+            if (total > 0) {
+                QPieSlice *slice = pieSeries->append(name, (double)total);
+                slice->setLabelVisible(true);
+                slice->setLabel(QString("%1: %2").arg(name).arg(formatSize(total)));
+            }
         }
         
         // Tree widget
         SizeSortWidgetItem *item = new SizeSortWidgetItem();
-        item->setText(0, QString::fromUtf8(details.name.c_str()));
+        item->setText(0, fullName);
         item->setText(1, formatSize(kv.second.bytesIn));
         item->setData(1, Qt::UserRole, (qlonglong)kv.second.bytesIn);
         item->setText(2, formatSize(kv.second.bytesOut));
@@ -306,44 +352,20 @@ void CumulativeStatsWidget::updatePeerStats()
         
         // Configure Pie Chart
         peerPieChartView->chart()->addSeries(pieSeries);
+    } else {
+        delete bytesInSet;
+        delete bytesOutSet;
+        delete pieSeries;
     }
 }
 
 void CumulativeStatsWidget::updateServiceStats()
 {
-    if (!rsConfig) return;
-    
-    // --- ALWAYS Update Session Data in the background ---
-    std::list<RSTrafficClue> out_clues, in_clues;
-    rsConfig->getTrafficInfo(out_clues, in_clues);
-
-    for (const auto& clue : in_clues) {
-        mSessionServiceStats[clue.service_id].bytesIn += clue.size;
-    }
-    for (const auto& clue : out_clues) {
-        mSessionServiceStats[clue.service_id].bytesOut += clue.size;
-    }
-    
-    std::map<uint16_t, RsCumulativeTrafficStats> statsMap;
-
-    if (mUseSessionStats) {
-        statsMap = mSessionServiceStats;
-    } else {
-        rsConfig->getCumulativeTrafficByService(statsMap);
-    }
-    
-    // Move map to a vector so we can sort it by volume
-    std::vector<std::pair<uint16_t, RsCumulativeTrafficStats>> statsVector(statsMap.begin(), statsMap.end());
-
-    // Sort by Total Traffic (Bytes In + Bytes Out) Descending
-    std::sort(statsVector.begin(), statsVector.end(), 
-        [](const std::pair<uint16_t, RsCumulativeTrafficStats>& a, const std::pair<uint16_t, RsCumulativeTrafficStats>& b) {
-            return (a.second.bytesIn + a.second.bytesOut) > (b.second.bytesIn + b.second.bytesOut);
-    });
+    const auto statsVector = sortedByTraffic(mStore->serviceStats(mUseSessionStats));
 
     // --- FIX: Calculate the sum for the top 10 items first ---
     uint64_t totalTrafficSum = 0;
-    for (int i = 0; i < std::min((int)statsVector.size(), 10); ++i) {
+    for (int i = 0; i < std::min((int)statsVector.size(), MAX_CHART_ITEMS); ++i) {
         totalTrafficSum += (statsVector[i].second.bytesIn + statsVector[i].second.bytesOut);
     }
     
@@ -392,49 +414,43 @@ void CumulativeStatsWidget::updateServiceStats()
     serviceNames[0x1011] = "RTT";
     serviceNames[0x2003] = "FeedReader";
     
-    // Process only the top 10
     int count = 0;
     for (const auto& kv : statsVector) {
-        if (count >= 10) break;
-
-        uint16_t serviceId = kv.first;
         uint64_t currentIn = kv.second.bytesIn;
         uint64_t currentOut = kv.second.bytesOut;
 
-        // Update the storage for the next run
-        lastKnownServiceBytesIn[serviceId] = currentIn;
-        lastKnownServiceBytesOut[serviceId] = currentOut;
-        
         QString name = serviceNames.value(kv.first, QString("Service 0x%1").arg(kv.first, 4, 16, QChar('0')));
-        
-        categories << name;
-        
-        // Bar chart data (MB)
-        double mbIn = kv.second.bytesIn / (1024.0 * 1024.0);
-        double mbOut = kv.second.bytesOut / (1024.0 * 1024.0);
-        *bytesInSet << mbIn;
-        *bytesOutSet << mbOut;
-        
-        // Pie chart data
         uint64_t total = currentIn + currentOut;
-        if (total > 0) {
-            QPieSlice *slice = pieSeries->append(name, (double)total);
-            
-            // Calculate percentage to decide label visibility
-            double percentage = (totalTrafficSum > 0) ? ((double)total / totalTrafficSum) : 0;
         
-            if (percentage < 0.03) { // If less than 3%, hide label to reduce clutter
-                slice->setLabelVisible(false);
-            } else {
-                slice->setLabelVisible(true);
-                slice->setLabelPosition(QPieSlice::LabelOutside);
+        if (count < MAX_CHART_ITEMS) {
+            categories << name;
+        
+            // Bar chart data (MB)
+            double mbIn = kv.second.bytesIn / (1024.0 * 1024.0);
+            double mbOut = kv.second.bytesOut / (1024.0 * 1024.0);
+            *bytesInSet << mbIn;
+            *bytesOutSet << mbOut;
+        
+            // Pie chart data
+            if (total > 0) {
+                QPieSlice *slice = pieSeries->append(name, (double)total);
+            
+                // Calculate percentage to decide label visibility
+                double percentage = (totalTrafficSum > 0) ? ((double)total / totalTrafficSum) : 0;
+        
+                if (percentage < 0.03) { // If less than 3%, hide label to reduce clutter
+                    slice->setLabelVisible(false);
+                } else {
+                    slice->setLabelVisible(true);
+                    slice->setLabelPosition(QPieSlice::LabelOutside);
+                }
+        
+                // Customize the label arm (the line pointing to the slice)
+                // A value of 0.5 means the arm length is 50% of the pie radius
+                //slice->setLabelArmLengthFactor(0.25); 
+            
+                slice->setLabel(QString("%1: %2").arg(name).arg(formatSize(total)));
             }
-        
-            // Customize the label arm (the line pointing to the slice)
-            // A value of 0.5 means the arm length is 50% of the pie radius
-            //slice->setLabelArmLengthFactor(0.25); 
-            
-            slice->setLabel(QString("%1: %2").arg(name).arg(formatSize(total)));
         }
         
         // Tree widget
@@ -476,6 +492,10 @@ void CumulativeStatsWidget::updateServiceStats()
         
         // Configure Pie Chart
         servicePieChartView->chart()->addSeries(pieSeries);
+    } else {
+        delete bytesInSet;
+        delete bytesOutSet;
+        delete pieSeries;
     }
 }
 
@@ -500,8 +520,8 @@ void CumulativeStatsWidget::clearStatistics()
         QMessageBox::Yes | QMessageBox::No
     );
     
-    if (reply == QMessageBox::Yes && rsConfig) {
-        rsConfig->clearCumulativeTraffic(true, true);
+    if (reply == QMessageBox::Yes) {
+        mStore->clear();
         updateDisplay();
     }
 }
@@ -526,7 +546,12 @@ void CumulativeStatsWidget::updateTheme(int index)
 void CumulativeStatsWidget::toggleStatsMode(bool checked)
 {
     mUseSessionStats = checked;
-    
+    updateModeButton();
+    updateDisplay(); // Refresh immediately
+}
+
+void CumulativeStatsWidget::updateModeButton()
+{
     if (mUseSessionStats) {
         modeToggleButton->setToolTip(tr("Click to view Lifetime Stats"));
         modeToggleButton->setText(tr("Showing: Session Stats"));
@@ -534,8 +559,6 @@ void CumulativeStatsWidget::toggleStatsMode(bool checked)
         modeToggleButton->setToolTip(tr("Click to view Session Stats"));
         modeToggleButton->setText(tr("Showing: Lifetime Stats"));
     }
-    
-    updateDisplay(); // Refresh immediately
 }
 
 void CumulativeStatsWidget::handlePageSwitch(int index)

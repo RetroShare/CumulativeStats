@@ -1,5 +1,6 @@
 #include "CumulativeStatsPlugin.h"
 #include "CumulativeStatsWidget.h"
+#include "CumulativeStatsStore.h"
 #include <cstdlib>
 
 extern "C" {
@@ -23,9 +24,20 @@ void CumulativeStatsPlugin::getPluginVersion(int &major, int &minor, int &build,
     revision = abs(atoi(RS_EXTRA_VERSION));
 }
 
+CumulativeStatsStore *CumulativeStatsPlugin::store() const
+{
+    if (!mStore) mStore = new CumulativeStatsStore;
+    return mStore;
+}
+
+p3Config *CumulativeStatsPlugin::p3_config() const
+{
+    return store();
+}
+
 MainPage *CumulativeStatsPlugin::qt_page() const
 {
-    if (!mPage) mPage = new CumulativeStatsWidget;
+    if (!mPage) mPage = new CumulativeStatsWidget(store());
     return mPage;
 }
 

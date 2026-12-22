@@ -34,6 +34,8 @@ class QTabWidget;
 class QPushButton;
 class QComboBox;
 class QStackedWidget;
+class QTimer;
+class CumulativeStatsStore;
 
 // Check if we are on Qt 6 or higher
 #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
@@ -59,7 +61,7 @@ class CumulativeStatsWidget : public RsAutoUpdatePage
 {
     Q_OBJECT
 public:
-    CumulativeStatsWidget(QWidget *parent = nullptr);
+    CumulativeStatsWidget(CumulativeStatsStore *store, QWidget *parent = nullptr);
     virtual ~CumulativeStatsWidget();
     virtual void updateDisplay();
 
@@ -72,17 +74,15 @@ private slots:
 private:
     void updatePeerStats();
     void updateServiceStats();
+    void updateModeButton();
     void processSettings(bool bLoad);
     bool m_bProcessSettings;
 
     bool mUseSessionStats; // False = Lifetime, True = Session
     QPushButton *modeToggleButton;
     
-    // Map for the "BWGraph" style session accumulation
-    std::map<uint16_t, RsCumulativeTrafficStats> mSessionServiceStats;
-    
-    std::map<uint16_t, uint64_t> lastKnownServiceBytesIn;
-    std::map<uint16_t, uint64_t> lastKnownServiceBytesOut;
+    CumulativeStatsStore *mStore; // owned by the plugin
+    QTimer *mSampleTimer;
     
     // Helper to format bytes
     QString formatSize(uint64_t bytes);
