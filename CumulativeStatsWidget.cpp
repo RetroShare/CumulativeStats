@@ -540,7 +540,10 @@ void CumulativeStatsWidget::updateTheme(int index)
     // Apply to Service Charts
     serviceBarChartView->chart()->setTheme(theme);
     servicePieChartView->chart()->setTheme(theme);
-    
+
+    // save immediately, so that the choice is not lost if RetroShare isn't closed properly
+    if (!m_bProcessSettings)
+        processSettings(false);
 }
 
 void CumulativeStatsWidget::toggleStatsMode(bool checked)
@@ -564,26 +567,36 @@ void CumulativeStatsWidget::updateModeButton()
 void CumulativeStatsWidget::handlePageSwitch(int index)
 {
     stackedWidget->setCurrentIndex(index);
-    updateDisplay(); 
+
+    // Not while hidden, showEvent() refreshes the page. Drawing the charts already while the
+    // settings are loaded would leave a second set of axes behind: axes replaced before the
+    // main event loop runs are never deleted by Qt.
+    if (isVisible())
+        updateDisplay();
+
+    if (!m_bProcessSettings)
+        processSettings(false);
 }
 
 void CumulativeStatsWidget::processSettings(bool bLoad)
 {
     m_bProcessSettings = true;
 
-    Settings->beginGroup(QString("CumulativeStats"));
-
     if (bLoad) {
         // load settings
-        // Default to 0 (Light Theme) if no setting exists
-        int index = Settings->value("ChartThemeIndex", 0).toInt();
-        themeComboBox->setCurrentIndex(index);
+        // Default to 0 (Light theme, Friends page) if no setting exists
+        int themeIndex = Settings->valueFromGroup("CumulativeStats", "ChartThemeIndex", 0).toInt();
+        int pageIndex = Settings->valueFromGroup("CumulativeStats", "PageIndex", 0).toInt();
+
+        if (themeIndex >= 0 && themeIndex < themeComboBox->count())
+            themeComboBox->setCurrentIndex(themeIndex);
+        if (pageIndex >= 0 && pageIndex < pageSelector->count())
+            pageSelector->setCurrentIndex(pageIndex);
     } else {
         // save settings
-        // state of Theme combobox
-        Settings->setValue("ChartThemeIndex", themeComboBox->currentIndex());
+        Settings->setValueToGroup("CumulativeStats", "ChartThemeIndex", themeComboBox->currentIndex());
+        Settings->setValueToGroup("CumulativeStats", "PageIndex", pageSelector->currentIndex());
     }
-    
-    Settings->endGroup();
+
     m_bProcessSettings = false;
 }
