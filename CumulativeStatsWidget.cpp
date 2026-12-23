@@ -94,6 +94,8 @@ QString uniqueCategory(const QStringList& categories, const QString& name)
     return unique;
 }
 
+enum ChartViewMode { VIEW_DEFAULT = 0, VIEW_DOWN_UP_PIE = 1 };
+
 } // namespace
 
 CumulativeStatsWidget::CumulativeStatsWidget(CumulativeStatsStore *store, QWidget *parent)
@@ -129,7 +131,7 @@ CumulativeStatsWidget::CumulativeStatsWidget(CumulativeStatsStore *store, QWidge
     stackedWidget->addWidget(servicePage);
     
     // Charts container
-    QSplitter *friendChartSplitter = new QSplitter(Qt::Horizontal);
+    friendChartSplitter = new QSplitter(Qt::Horizontal);
 
     // --- Theme Selection UI ---
     QHBoxLayout *bottomLayout = new QHBoxLayout();
@@ -144,6 +146,14 @@ CumulativeStatsWidget::CumulativeStatsWidget(CumulativeStatsStore *store, QWidge
     themeComboBox->addItem(tr("Blue Icy"), QChart::ChartThemeBlueIcy);
     themeComboBox->addItem(tr("Qt"), QChart::ChartThemeQt);
     
+    // Chart view: bar chart and pie chart, or one pie chart each for downloads and uploads
+    viewSelector = new QComboBox(this);
+    viewSelector->addItem(tr("Default"), VIEW_DEFAULT);
+    viewSelector->addItem(tr("Down/Up"), VIEW_DOWN_UP_PIE);
+
+    connect(viewSelector, QOverload<int>::of(&QComboBox::currentIndexChanged),
+            this, &CumulativeStatsWidget::handleViewSwitch);
+
     connect(themeComboBox, QOverload<int>::of(&QComboBox::currentIndexChanged),
             this, &CumulativeStatsWidget::updateTheme);
             
@@ -166,11 +176,19 @@ CumulativeStatsWidget::CumulativeStatsWidget(CumulativeStatsStore *store, QWidge
     peerPieChartView->chart()->setTitle("Traffic Distribution");
     peerPieChartView->chart()->legend()->setVisible(true);
     peerPieChartView->chart()->legend()->setAlignment(Qt::AlignRight);
+
+    // Second pie chart, only used by the Down/Up view
+    peerUploadPieChartView = new QChartView(new QChart());
+    peerUploadPieChartView->setRenderHint(QPainter::Antialiasing);
+    peerUploadPieChartView->chart()->legend()->setVisible(true);
+    peerUploadPieChartView->chart()->legend()->setAlignment(Qt::AlignRight);
     
     friendChartSplitter->addWidget(peerBarChartView);
     friendChartSplitter->addWidget(peerPieChartView);
+    friendChartSplitter->addWidget(peerUploadPieChartView);
     friendChartSplitter->setStretchFactor(0, 3);
     friendChartSplitter->setStretchFactor(1, 2);
+    friendChartSplitter->setStretchFactor(2, 2);
     
     // Table for friends
     peerTree = new QTreeWidget();
@@ -183,7 +201,7 @@ CumulativeStatsWidget::CumulativeStatsWidget(CumulativeStatsStore *store, QWidge
     friendsLayout->addWidget(peerTree, 1);
 
     // Charts container
-    QSplitter *serviceChartSplitter = new QSplitter(Qt::Horizontal);
+    serviceChartSplitter = new QSplitter(Qt::Horizontal);
     
     // Bar Chart for services
     serviceBarChartView = new QChartView(new QChart());
@@ -199,11 +217,19 @@ CumulativeStatsWidget::CumulativeStatsWidget(CumulativeStatsStore *store, QWidge
     servicePieChartView->chart()->setTitle("Service Distribution");
     servicePieChartView->chart()->legend()->setVisible(true);
     servicePieChartView->chart()->legend()->setAlignment(Qt::AlignRight);
+
+    // Second pie chart, only used by the Down/Up view
+    serviceUploadPieChartView = new QChartView(new QChart());
+    serviceUploadPieChartView->setRenderHint(QPainter::Antialiasing);
+    serviceUploadPieChartView->chart()->legend()->setVisible(true);
+    serviceUploadPieChartView->chart()->legend()->setAlignment(Qt::AlignRight);
     
     serviceChartSplitter->addWidget(serviceBarChartView);
     serviceChartSplitter->addWidget(servicePieChartView);
+    serviceChartSplitter->addWidget(serviceUploadPieChartView);
     serviceChartSplitter->setStretchFactor(0, 3);
     serviceChartSplitter->setStretchFactor(1, 2);
+    serviceChartSplitter->setStretchFactor(2, 2);
     
     // Table for services
     serviceTree = new QTreeWidget();
@@ -222,6 +248,7 @@ CumulativeStatsWidget::CumulativeStatsWidget(CumulativeStatsStore *store, QWidge
     bottomLayout->addWidget(new QLabel(tr("Chart Theme:")));
     bottomLayout->addWidget(themeComboBox);
     bottomLayout->addWidget(pageSelector); 
+    bottomLayout->addWidget(viewSelector);
     bottomLayout->addStretch();
     bottomLayout->addWidget(modeToggleButton);
     bottomLayout->addWidget(clearButton);
@@ -230,6 +257,8 @@ CumulativeStatsWidget::CumulativeStatsWidget(CumulativeStatsStore *store, QWidge
     mainLayout->addLayout(bottomLayout);
     setLayout(mainLayout);
     
+    applyChartView();
+
     // load settings
     processSettings(true);
     
@@ -261,6 +290,7 @@ void CumulativeStatsWidget::updatePeerStats()
     // Clear existing charts - remove series AND axes to prevent accumulation
     peerBarChartView->chart()->removeAllSeries();
     peerPieChartView->chart()->removeAllSeries();
+    peerUploadPieChartView->chart()->removeAllSeries();
     
     // Remove old axes (critical fix for accumulation bug)
     for (QAbstractAxis *axis : peerBarChartView->chart()->axes()) {
@@ -273,6 +303,7 @@ void CumulativeStatsWidget::updatePeerStats()
     QBarSet *bytesOutSet = new QBarSet(tr("Bytes Out"));
     QStringList categories;
     QPieSeries *pieSeries = new QPieSeries();
+    PieEntries downloads, uploads;
     
     peerTree->clear();
     
@@ -291,6 +322,8 @@ void CumulativeStatsWidget::updatePeerStats()
         }
         
         uint64_t total = kv.second.bytesIn + kv.second.bytesOut;
+        downloads.push_back(std::make_pair(fullName, kv.second.bytesIn));
+        uploads.push_back(std::make_pair(fullName, kv.second.bytesOut));
         
         if (count < MAX_CHART_ITEMS) {
             QString name = fullName;
@@ -351,7 +384,13 @@ void CumulativeStatsWidget::updatePeerStats()
         barSeries->attachAxis(axisY);
         
         // Configure Pie Chart
-        peerPieChartView->chart()->addSeries(pieSeries);
+        if (viewSelector->currentIndex() == VIEW_DOWN_UP_PIE) {
+            delete pieSeries;
+            addPieSeries(peerPieChartView, downloads);
+            addPieSeries(peerUploadPieChartView, uploads);
+        } else {
+            peerPieChartView->chart()->addSeries(pieSeries);
+        }
     } else {
         delete bytesInSet;
         delete bytesOutSet;
@@ -372,6 +411,7 @@ void CumulativeStatsWidget::updateServiceStats()
     // Clear existing charts
     serviceBarChartView->chart()->removeAllSeries();
     servicePieChartView->chart()->removeAllSeries();
+    serviceUploadPieChartView->chart()->removeAllSeries();
     
     // Remove old axes (critical fix for accumulation bug)
     for (QAbstractAxis *axis : serviceBarChartView->chart()->axes()) {
@@ -384,6 +424,7 @@ void CumulativeStatsWidget::updateServiceStats()
     QBarSet *bytesOutSet = new QBarSet(tr("Bytes Out"));
     QStringList categories;
     QPieSeries *pieSeries = new QPieSeries();
+    PieEntries downloads, uploads;
     
     serviceTree->clear();
    
@@ -421,6 +462,8 @@ void CumulativeStatsWidget::updateServiceStats()
 
         QString name = serviceNames.value(kv.first, QString("Service 0x%1").arg(kv.first, 4, 16, QChar('0')));
         uint64_t total = currentIn + currentOut;
+        downloads.push_back(std::make_pair(name, currentIn));
+        uploads.push_back(std::make_pair(name, currentOut));
         
         if (count < MAX_CHART_ITEMS) {
             categories << name;
@@ -491,12 +534,46 @@ void CumulativeStatsWidget::updateServiceStats()
         barSeries->attachAxis(axisY);
         
         // Configure Pie Chart
-        servicePieChartView->chart()->addSeries(pieSeries);
+        if (viewSelector->currentIndex() == VIEW_DOWN_UP_PIE) {
+            delete pieSeries;
+            addPieSeries(servicePieChartView, downloads);
+            addPieSeries(serviceUploadPieChartView, uploads);
+        } else {
+            servicePieChartView->chart()->addSeries(pieSeries);
+        }
     } else {
         delete bytesInSet;
         delete bytesOutSet;
         delete pieSeries;
     }
+}
+
+// Shows the largest entries, independent of the order in the bar chart
+void CumulativeStatsWidget::addPieSeries(QChartView *chartView, PieEntries entries)
+{
+    std::sort(entries.begin(), entries.end(), [](const PieEntries::value_type& a, const PieEntries::value_type& b) {
+        return a.second > b.second;
+    });
+    if (entries.size() > (size_t)MAX_CHART_ITEMS)
+        entries.resize(MAX_CHART_ITEMS);
+
+    uint64_t sum = 0;
+    for (const auto& entry : entries)
+        sum += entry.second;
+
+    QPieSeries *series = new QPieSeries();
+    for (const auto& entry : entries) {
+        if (entry.second == 0)
+            break;
+
+        QString name = entry.first;
+        if (name.length() > 20) name = name.left(17) + "...";
+
+        QPieSlice *slice = series->append(QString("%1: %2").arg(name).arg(formatSize(entry.second)), (double)entry.second);
+        // Hide the labels of slices below 3% to reduce clutter, they are still in the legend
+        slice->setLabelVisible((double)entry.second / sum >= 0.03);
+    }
+    chartView->chart()->addSeries(series);
 }
 
 QString CumulativeStatsWidget::formatSize(uint64_t bytes)
@@ -536,10 +613,12 @@ void CumulativeStatsWidget::updateTheme(int index)
     // Apply to Peer Charts
     peerBarChartView->chart()->setTheme(theme);
     peerPieChartView->chart()->setTheme(theme);
+    peerUploadPieChartView->chart()->setTheme(theme);
 
     // Apply to Service Charts
     serviceBarChartView->chart()->setTheme(theme);
     servicePieChartView->chart()->setTheme(theme);
+    serviceUploadPieChartView->chart()->setTheme(theme);
 
     // save immediately, so that the choice is not lost if RetroShare isn't closed properly
     if (!m_bProcessSettings)
@@ -578,24 +657,60 @@ void CumulativeStatsWidget::handlePageSwitch(int index)
         processSettings(false);
 }
 
+void CumulativeStatsWidget::handleViewSwitch(int /*index*/)
+{
+    applyChartView();
+
+    // see handlePageSwitch()
+    if (isVisible())
+        updateDisplay();
+
+    if (!m_bProcessSettings)
+        processSettings(false);
+}
+
+void CumulativeStatsWidget::applyChartView()
+{
+    const bool downUp = viewSelector->currentIndex() == VIEW_DOWN_UP_PIE;
+
+    peerBarChartView->setVisible(!downUp);
+    peerPieChartView->chart()->setTitle(downUp ? tr("Downloads per Friend") : QString("Traffic Distribution"));
+    peerUploadPieChartView->chart()->setTitle(tr("Uploads per Friend"));
+    peerUploadPieChartView->setVisible(downUp);
+
+    serviceBarChartView->setVisible(!downUp);
+    servicePieChartView->chart()->setTitle(downUp ? tr("Downloads per Service") : QString("Service Distribution"));
+    serviceUploadPieChartView->chart()->setTitle(tr("Uploads per Service"));
+    serviceUploadPieChartView->setVisible(downUp);
+
+    // The splitters scale these to their width: 3:2 for bar and pie chart, 1:1 for the two pie charts
+    const QList<int> sizes = downUp ? QList<int>{0, 1000, 1000} : QList<int>{1500, 1000, 0};
+    friendChartSplitter->setSizes(sizes);
+    serviceChartSplitter->setSizes(sizes);
+}
+
 void CumulativeStatsWidget::processSettings(bool bLoad)
 {
     m_bProcessSettings = true;
 
     if (bLoad) {
         // load settings
-        // Default to 0 (Light theme, Friends page) if no setting exists
+        // Default to 0 (Light theme, Friends page, default view) if no setting exists
         int themeIndex = Settings->valueFromGroup("CumulativeStats", "ChartThemeIndex", 0).toInt();
         int pageIndex = Settings->valueFromGroup("CumulativeStats", "PageIndex", 0).toInt();
+        int viewIndex = Settings->valueFromGroup("CumulativeStats", "ViewIndex", 0).toInt();
 
         if (themeIndex >= 0 && themeIndex < themeComboBox->count())
             themeComboBox->setCurrentIndex(themeIndex);
         if (pageIndex >= 0 && pageIndex < pageSelector->count())
             pageSelector->setCurrentIndex(pageIndex);
+        if (viewIndex >= 0 && viewIndex < viewSelector->count())
+            viewSelector->setCurrentIndex(viewIndex);
     } else {
         // save settings
         Settings->setValueToGroup("CumulativeStats", "ChartThemeIndex", themeComboBox->currentIndex());
         Settings->setValueToGroup("CumulativeStats", "PageIndex", pageSelector->currentIndex());
+        Settings->setValueToGroup("CumulativeStats", "ViewIndex", viewSelector->currentIndex());
     }
 
     m_bProcessSettings = false;

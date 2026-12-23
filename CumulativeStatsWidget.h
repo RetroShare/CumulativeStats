@@ -27,12 +27,15 @@
 #include <QChart>
 #include <map>
 #include <string>
+#include <utility>
+#include <vector>
 
 class QTreeWidget;
 class QTreeWidgetItem;
 class QTabWidget;
 class QPushButton;
 class QComboBox;
+class QSplitter;
 class QStackedWidget;
 class QTimer;
 class CumulativeStatsStore;
@@ -70,11 +73,16 @@ private slots:
     void updateTheme(int index);
     void toggleStatsMode(bool checked);
     void handlePageSwitch(int index);
+    void handleViewSwitch(int index);
 
 private:
     void updatePeerStats();
     void updateServiceStats();
     void updateModeButton();
+    void applyChartView();
+
+    typedef std::vector<std::pair<QString, uint64_t>> PieEntries; // name, bytes
+    void addPieSeries(QChartView *chartView, PieEntries entries);
     void processSettings(bool bLoad);
     bool m_bProcessSettings;
 
@@ -91,19 +99,24 @@ private:
     
     QStackedWidget *stackedWidget;
     QComboBox *pageSelector;
+    QComboBox *viewSelector;
     
     QWidget *peerPage;
     QWidget *servicePage;
 
     // Peer tab
+    QSplitter *friendChartSplitter;
     QTreeWidget *peerTree;
     QChartView *peerBarChartView;
-    QChartView *peerPieChartView;
+    QChartView *peerPieChartView; // Downloads in the Down/Up view
+    QChartView *peerUploadPieChartView;
     
     // Service tab
+    QSplitter *serviceChartSplitter;
     QTreeWidget *serviceTree;
     QChartView *serviceBarChartView;
-    QChartView *servicePieChartView;
+    QChartView *servicePieChartView; // Downloads in the Down/Up view
+    QChartView *serviceUploadPieChartView;
     
     // Clear button
     QPushButton *clearButton;
