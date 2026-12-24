@@ -13,7 +13,7 @@ public:
     void setPlugInHandler(RsPluginHandler*) override {}
     void setInterfaces(RsPlugInInterfaces&) override {}
     std::string getShortPluginDescription() const override { return "Cumulative traffic statistics"; }
-    std::string getPluginName() const override { return "CumulativeStats"; }
+    std::string getPluginName() const override { return "C-Stats"; }
     std::string configurationFileName() const override { return "cumulativestats.cfg"; }
     p3Config *p3_config() const override;
     MainPage *qt_page() const override;
