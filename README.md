@@ -27,8 +27,12 @@ statistics window.
 The plugin project requires:
 
 ```qmake
-QT += widgets network xml charts
+QT += charts
 ```
+
+### MSYS2 (Windows):
+
+`pacman -S mingw-w64-ucrt-x86_64-qt5-charts`
 
 Qt Charts must be installed for the selected Qt toolchain. On MinGW/Windows,
 the corresponding Qt Charts development package and runtime DLL must be
