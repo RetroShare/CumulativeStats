@@ -35,7 +35,6 @@
 #include <QMessageBox>
 #include <QSplitter>
 #include <QStackedWidget>
-#include <QTimer>
 
 // Qt Charts includes
 #include <QBarSeries>
@@ -98,7 +97,7 @@ enum ChartViewMode { VIEW_DEFAULT = 0, VIEW_DOWN_UP_PIE = 1 };
 
 } // namespace
 
-CumulativeStatsWidget::CumulativeStatsWidget(CumulativeStatsStore *store, QWidget *parent)
+CumulativeStatsWidget::CumulativeStatsWidget(CumulativeStatsStore *store, bool canMove, QWidget *parent)
     : RsAutoUpdatePage(5000, parent)  // 5 seconds to reduce CPU usage
     , mUseSessionStats(false)
     , mStore(store)
@@ -153,6 +152,16 @@ CumulativeStatsWidget::CumulativeStatsWidget(CumulativeStatsStore *store, QWidge
 
     connect(viewSelector, QOverload<int>::of(&QComboBox::currentIndexChanged),
             this, &CumulativeStatsWidget::handleViewSwitch);
+
+    // Window that shows this page
+    locationSelector = new QComboBox(this);
+    locationSelector->addItem(tr("Main window"));
+    locationSelector->addItem(tr("Statistics window"));
+    locationSelector->setToolTip(tr("Where to show this page. Changes apply after restarting RetroShare."));
+    locationSelector->setVisible(canMove);
+
+    connect(locationSelector, QOverload<int>::of(&QComboBox::currentIndexChanged),
+            this, &CumulativeStatsWidget::handleLocationSwitch);
 
     connect(themeComboBox, QOverload<int>::of(&QComboBox::currentIndexChanged),
             this, &CumulativeStatsWidget::updateTheme);
@@ -249,6 +258,7 @@ CumulativeStatsWidget::CumulativeStatsWidget(CumulativeStatsStore *store, QWidge
     bottomLayout->addWidget(themeComboBox);
     bottomLayout->addWidget(pageSelector); 
     bottomLayout->addWidget(viewSelector);
+    bottomLayout->addWidget(locationSelector);
     bottomLayout->addStretch();
     bottomLayout->addWidget(modeToggleButton);
     bottomLayout->addWidget(clearButton);
@@ -261,11 +271,6 @@ CumulativeStatsWidget::CumulativeStatsWidget(CumulativeStatsStore *store, QWidge
 
     // load settings
     processSettings(true);
-    
-    // Collect traffic all the time. The display is only refreshed while the page is visible.
-    mSampleTimer = new QTimer(this);
-    connect(mSampleTimer, &QTimer::timeout, this, [this]() { mStore->sample(); });
-    mSampleTimer->start(CumulativeStatsStore::SAMPLE_PERIOD_MS);
 }
 
 CumulativeStatsWidget::~CumulativeStatsWidget()
@@ -669,6 +674,18 @@ void CumulativeStatsWidget::handleViewSwitch(int /*index*/)
         processSettings(false);
 }
 
+void CumulativeStatsWidget::handleLocationSwitch(int index)
+{
+    if (m_bProcessSettings)
+        return;
+
+    processSettings(false);
+
+    QMessageBox::information(this, tr("Cumulative Statistics"),
+        index == 1 ? tr("This page will be shown in the Statistics window after you restart RetroShare.")
+                   : tr("This page will be shown in the main window after you restart RetroShare."));
+}
+
 void CumulativeStatsWidget::applyChartView()
 {
     const bool downUp = viewSelector->currentIndex() == VIEW_DOWN_UP_PIE;
@@ -706,11 +723,13 @@ void CumulativeStatsWidget::processSettings(bool bLoad)
             pageSelector->setCurrentIndex(pageIndex);
         if (viewIndex >= 0 && viewIndex < viewSelector->count())
             viewSelector->setCurrentIndex(viewIndex);
+        locationSelector->setCurrentIndex(Settings->valueFromGroup("CumulativeStats", "ShowInStatisticsWindow", false).toBool() ? 1 : 0);
     } else {
         // save settings
         Settings->setValueToGroup("CumulativeStats", "ChartThemeIndex", themeComboBox->currentIndex());
         Settings->setValueToGroup("CumulativeStats", "PageIndex", pageSelector->currentIndex());
         Settings->setValueToGroup("CumulativeStats", "ViewIndex", viewSelector->currentIndex());
+        Settings->setValueToGroup("CumulativeStats", "ShowInStatisticsWindow", locationSelector->currentIndex() == 1);
     }
 
     m_bProcessSettings = false;
