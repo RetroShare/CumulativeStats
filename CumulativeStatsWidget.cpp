@@ -46,6 +46,7 @@
 
 #include "retroshare/rsconfig.h"
 #include "retroshare/rspeers.h"
+#include "retroshare/rsservicecontrol.h"
 #include "retroshare/rstypes.h"
 
 #include "gui/settings/rsharesettings.h"
@@ -459,6 +460,26 @@ void CumulativeStatsWidget::updateServiceStats()
     serviceNames[0x0230] = "GXS Mails";
     serviceNames[0x1011] = "RTT";
     serviceNames[0x2003] = "FeedReader";
+    serviceNames[0xa021] = "VOIP";
+    serviceNames[0xb1c7] = "BlueChat";
+    serviceNames[0xc4e5] = "RetroChess";
+    serviceNames[0xc5e5] = "RetroGit";
+    serviceNames[0xc6e5] = "RsWiki";
+    serviceNames[0xc6e6] = "BugShare";
+    
+    // All others, e.g. of other plugins: use the name the service was registered with
+    if (rsServiceControl) {
+        RsPeerServiceInfo ownServices;
+        rsServiceControl->getOwnServices(ownServices);
+        
+        for (auto& service : ownServices.mServiceList) {
+            const uint16_t serviceId = service.second.serviceTypeUInt16();
+            const QString serviceName = QString::fromUtf8(service.second.mServiceName.c_str());
+            
+            if (!serviceName.isEmpty() && !serviceNames.contains(serviceId))
+                serviceNames[serviceId] = serviceName;
+        }
+    }
     
     int count = 0;
     for (const auto& kv : statsVector) {
@@ -471,7 +492,7 @@ void CumulativeStatsWidget::updateServiceStats()
         uploads.push_back(std::make_pair(name, currentOut));
         
         if (count < MAX_CHART_ITEMS) {
-            categories << name;
+            categories << uniqueCategory(categories, name);
         
             // Bar chart data (MB)
             double mbIn = kv.second.bytesIn / (1024.0 * 1024.0);
