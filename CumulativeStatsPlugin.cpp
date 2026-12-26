@@ -1,6 +1,9 @@
 #include "CumulativeStatsPlugin.h"
 #include "CumulativeStatsWidget.h"
 #include "CumulativeStatsStore.h"
+#include "gui/settings/rsharesettings.h"
+#include <QCoreApplication>
+#include <QTimer>
 #include <cstdlib>
 
 extern "C" {
@@ -35,11 +38,55 @@ p3Config *CumulativeStatsPlugin::p3_config() const
     return store();
 }
 
-MainPage *CumulativeStatsPlugin::qt_page() const
+CumulativeStatsWidget *CumulativeStatsPlugin::page() const
 {
-    if (!mPage) mPage = new CumulativeStatsWidget(store());
+#ifdef CUMULATIVESTATS_HAS_STATISTICS_PAGE
+    const bool canMove = true;
+#else
+    const bool canMove = false;
+#endif
+    if (!mPage) mPage = new CumulativeStatsWidget(store(), canMove);
     return mPage;
 }
+
+bool CumulativeStatsPlugin::showInStatisticsWindow() const
+{
+#ifdef CUMULATIVESTATS_HAS_STATISTICS_PAGE
+    // Read only once: a change applies after a restart, the page must never be in both windows
+    static const bool inStatistics = Settings->valueFromGroup("CumulativeStats", "ShowInStatisticsWindow", false).toBool();
+    return inStatistics;
+#else
+    return false;
+#endif
+}
+
+void CumulativeStatsPlugin::startSampling() const
+{
+    if (mSampleTimer) return;
+
+    // Collect traffic all the time. Not done by the page, because the Statistics window
+    // creates it only when that window is opened for the first time.
+    CumulativeStatsStore *s = store();
+    mSampleTimer = new QTimer(QCoreApplication::instance());
+    QObject::connect(mSampleTimer, &QTimer::timeout, mSampleTimer, [s]() { s->sample(); });
+    QObject::connect(QCoreApplication::instance(), &QCoreApplication::aboutToQuit, mSampleTimer, &QTimer::stop);
+    mSampleTimer->start(CumulativeStatsStore::SAMPLE_PERIOD_MS);
+}
+
+// Called by the main window at startup
+MainPage *CumulativeStatsPlugin::qt_page() const
+{
+    startSampling();
+    return showInStatisticsWindow() ? nullptr : page();
+}
+
+#ifdef CUMULATIVESTATS_HAS_STATISTICS_PAGE
+// Called when the Statistics window is opened for the first time
+MainPage *CumulativeStatsPlugin::qt_statistics_page() const
+{
+    return showInStatisticsWindow() ? page() : nullptr;
+}
+#endif
 
 QIcon *CumulativeStatsPlugin::qt_icon() const
 {
