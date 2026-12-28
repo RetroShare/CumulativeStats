@@ -28,6 +28,19 @@
 #include "pqi/p3cfgmgr.h"
 #include "util/rsthreads.h"
 
+/// Bytes transferred by the turtle router
+struct TurtleTotals
+{
+	double dataIn = 0;
+	double dataOut = 0;
+	double forwarded = 0;
+	double requestsIn = 0;
+	double requestsOut = 0;
+
+	TurtleTotals& operator+=(const TurtleTotals& other);
+	bool isEmpty() const;
+};
+
 /**
  * Collects the traffic totals shown by the plugin and saves them in the
  * (encrypted) RetroShare configuration.
@@ -38,6 +51,7 @@
  *
  * - Friends:  differences of the byte counters kept by the connections.
  * - Services: one-second traffic chunks, each one counted only once.
+ * - Turtle:   added up by TurtleStatsWidget from the speeds of the turtle router.
  */
 class CumulativeStatsStore : public p3Config
 {
@@ -56,6 +70,9 @@ public:
 	/// sessionOnly: traffic since RetroShare started, otherwise including past sessions
 	PeerStats peerStats(bool sessionOnly) const;
 	ServiceStats serviceStats(bool sessionOnly) const;
+	TurtleTotals turtleTotals(bool sessionOnly) const;
+
+	void addTurtleTraffic(const TurtleTotals& traffic);
 
 	void clear();
 
@@ -76,6 +93,7 @@ private:
 
 	PeerStats mSavedPeers, mSessionPeers;          // saved: from previous sessions
 	ServiceStats mSavedServices, mSessionServices;
+	TurtleTotals mSavedTurtle, mSessionTurtle;
 
 	std::map<RsPeerId, Counters> mLastCounters;    // last connection counters seen
 	std::map<RsPeerId, rstime_t> mLastChunk;       // newest chunk already counted

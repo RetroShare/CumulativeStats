@@ -22,7 +22,10 @@
 
 #include <algorithm>
 #include <ctime>
+#include <cstdlib>
+#include <string>
 
+#include "rsitems/rsconfigitems.h"
 #include "rsitems/rstrafficstatsitems.h"
 
 namespace {
@@ -52,7 +55,30 @@ uint64_t increase(uint64_t current, uint64_t previous)
 	return current >= previous ? current - previous : current;
 }
 
+// Names of the turtle totals in the configuration
+const struct { const char *key; double TurtleTotals::*value; } TURTLE_KEYS[] = {
+	{ "TURTLE_DATA_IN",      &TurtleTotals::dataIn },
+	{ "TURTLE_DATA_OUT",     &TurtleTotals::dataOut },
+	{ "TURTLE_FORWARDED",    &TurtleTotals::forwarded },
+	{ "TURTLE_REQUESTS_IN",  &TurtleTotals::requestsIn },
+	{ "TURTLE_REQUESTS_OUT", &TurtleTotals::requestsOut },
+};
+
 } // namespace
+
+TurtleTotals& TurtleTotals::operator+=(const TurtleTotals& other)
+{
+	for (const auto& entry : TURTLE_KEYS)
+		this->*entry.value += other.*entry.value;
+	return *this;
+}
+
+bool TurtleTotals::isEmpty() const
+{
+	for (const auto& entry : TURTLE_KEYS)
+		if (this->*entry.value > 0) return false;
+	return true;
+}
 
 CumulativeStatsStore::CumulativeStatsStore()
 	: p3Config(), mStatsMtx("CumulativeStatsStore")
@@ -145,6 +171,25 @@ CumulativeStatsStore::ServiceStats CumulativeStatsStore::serviceStats(bool sessi
 	return sessionOnly ? mSessionServices : merged(mSavedServices, mSessionServices);
 }
 
+TurtleTotals CumulativeStatsStore::turtleTotals(bool sessionOnly) const
+{
+	RS_STACK_MUTEX(mStatsMtx);
+
+	TurtleTotals totals = mSessionTurtle;
+	if (!sessionOnly) totals += mSavedTurtle;
+	return totals;
+}
+
+void CumulativeStatsStore::addTurtleTraffic(const TurtleTotals& traffic)
+{
+	if (traffic.isEmpty()) return;
+	{
+		RS_STACK_MUTEX(mStatsMtx);
+		mSessionTurtle += traffic;
+	}
+	IndicateConfigChanged(RsConfigMgr::CheckPriority::SAVE_LESS);
+}
+
 void CumulativeStatsStore::clear()
 {
 	{
@@ -156,6 +201,8 @@ void CumulativeStatsStore::clear()
 		mSessionPeers.clear();
 		mSavedServices.clear();
 		mSessionServices.clear();
+		mSavedTurtle = TurtleTotals();
+		mSessionTurtle = TurtleTotals();
 	}
 	IndicateConfigChanged(RsConfigMgr::CheckPriority::SAVE_NOW);
 }
@@ -164,17 +211,29 @@ RsSerialiser *CumulativeStatsStore::setupSerialiser()
 {
 	RsSerialiser *serialiser = new RsSerialiser;
 	serialiser->addSerialType(new RsTrafficStatsSerialiser);
+	serialiser->addSerialType(new RsGeneralConfigSerialiser);
 	return serialiser;
 }
 
 bool CumulativeStatsStore::saveList(bool& cleanup, std::list<RsItem*>& items)
 {
-	cleanup = true; // the caller deletes the item
+	cleanup = true; // the caller deletes the items
 
 	RsTrafficStatsConfigItem *item = new RsTrafficStatsConfigItem;
 	item->peerStats = peerStats(false);
 	item->serviceStats = serviceStats(false);
 	items.push_back(item);
+
+	const TurtleTotals turtle = turtleTotals(false);
+	RsConfigKeyValueSet *values = new RsConfigKeyValueSet;
+	for (const auto& entry : TURTLE_KEYS)
+	{
+		RsTlvKeyValue kv;
+		kv.key = entry.key;
+		kv.value = std::to_string((unsigned long long)(turtle.*entry.value));
+		values->tlvkvs.pairs.push_back(kv);
+	}
+	items.push_back(values);
 	return true;
 }
 
@@ -188,6 +247,13 @@ bool CumulativeStatsStore::loadList(std::list<RsItem*>& items)
 		{
 			mSavedPeers = stats->peerStats;
 			mSavedServices = stats->serviceStats;
+		}
+		else if (RsConfigKeyValueSet *values = dynamic_cast<RsConfigKeyValueSet*>(item))
+		{
+			for (const RsTlvKeyValue& kv : values->tlvkvs.pairs)
+				for (const auto& entry : TURTLE_KEYS)
+					if (kv.key == entry.key)
+						mSavedTurtle.*entry.value = (double)std::strtoull(kv.value.c_str(), nullptr, 10);
 		}
 		delete item;
 	}

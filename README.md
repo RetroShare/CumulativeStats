@@ -9,7 +9,7 @@ It displays:
 - bar charts and pie charts for the top ten entries;
 - lifetime statistics (saved across restarts) or statistics of the current session;
 - tables with all friends and services;
-- live turtle router statistics: traffic of the last 5 minutes, chance to forward a
+- turtle router statistics: transferred sizes, traffic of the last 5 minutes, chance to forward a
   tunnel request, and tunnel or search requests per friend by age and hops;
 - configurable Qt Charts themes;
 - a button to clear cumulative traffic statistics.

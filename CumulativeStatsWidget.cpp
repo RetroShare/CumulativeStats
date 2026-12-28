@@ -135,7 +135,7 @@ CumulativeStatsWidget::CumulativeStatsWidget(CumulativeStatsStore *store, QWidge
     stackedWidget->addWidget(servicePage);
 
     // --- Create Turtle Page ---
-    turtlePage = new TurtleStatsWidget();
+    turtlePage = new TurtleStatsWidget(mStore);
     stackedWidget->addWidget(turtlePage);
     
     // Charts container
@@ -628,6 +628,7 @@ void CumulativeStatsWidget::clearStatistics()
     if (reply == QMessageBox::Yes) {
         mStore->clear();
         updateDisplay();
+        turtlePage->refresh();
     }
 }
 
@@ -659,6 +660,7 @@ void CumulativeStatsWidget::toggleStatsMode(bool checked)
 {
     mUseSessionStats = checked;
     updateModeButton();
+    turtlePage->setSessionOnly(checked);
     updateDisplay(); // Refresh immediately
 }
 
@@ -700,14 +702,10 @@ void CumulativeStatsWidget::handleViewSwitch(int /*index*/)
         processSettings(false);
 }
 
-// The turtle page only has live data: no chart view, no lifetime statistics and nothing to clear
+// The turtle page has its own charts, without the Default and Down/Up views
 void CumulativeStatsWidget::updateControls()
 {
-    const bool cumulative = stackedWidget->currentIndex() != PAGE_TURTLE;
-
-    viewSelector->setVisible(cumulative);
-    modeToggleButton->setVisible(cumulative);
-    clearButton->setVisible(cumulative);
+    viewSelector->setVisible(stackedWidget->currentIndex() != PAGE_TURTLE);
 }
 
 void CumulativeStatsWidget::applyChartView()

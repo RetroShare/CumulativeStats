@@ -45,6 +45,8 @@ class QValueAxis;
 QT_CHARTS_END_NAMESPACE
 #endif
 
+class CumulativeStatsStore;
+
 namespace Ui {
 class TurtleStatsWidget;
 }
@@ -54,10 +56,15 @@ class TurtleStatsWidget : public QWidget
 {
     Q_OBJECT
 public:
-    explicit TurtleStatsWidget(QWidget *parent = nullptr);
+    explicit TurtleStatsWidget(CumulativeStatsStore *store, QWidget *parent = nullptr);
     ~TurtleStatsWidget();
 
     void setTheme(QChart::ChartTheme theme);
+
+    /// Sizes of this session, or including past sessions
+    void setSessionOnly(bool sessionOnly);
+
+    void refresh();
 
 protected:
     void showEvent(QShowEvent *event) override;
@@ -74,14 +81,13 @@ private:
     static const int HISTORY_SAMPLES = 5 * 60 * 1000 / SAMPLE_PERIOD_MS; // 5 minutes
 
     Ui::TurtleStatsWidget *ui;
+    CumulativeStatsStore *mStore; // owned by the plugin
+    bool mSessionOnly;
     QTimer *mTimer;
 
     // Collected all the time, so that the chart is already filled when the page is opened
     std::deque<TurtleTrafficStatisticsInfo> mHistory; // newest last
 
-    // Transferred since the start, in bytes
-    struct Totals { double download = 0, upload = 0, forwarded = 0, requestsIn = 0, requestsOut = 0; };
-    Totals mTotals;
     QElapsedTimer mSinceLastSample;
 
     QLineSeries *mDownloadSeries;

@@ -20,6 +20,7 @@
 
 #include "TurtleStatsWidget.h"
 #include "ui_TurtleStatsWidget.h"
+#include "CumulativeStatsStore.h"
 
 #include <QBarCategoryAxis>
 #include <QBarSeries>
@@ -105,9 +106,11 @@ std::vector<TurtleHeatmap::Row> requestsPerFriend(const std::vector<REQUEST>& re
 
 } // namespace
 
-TurtleStatsWidget::TurtleStatsWidget(QWidget *parent)
+TurtleStatsWidget::TurtleStatsWidget(CumulativeStatsStore *store, QWidget *parent)
     : QWidget(parent)
     , ui(new Ui::TurtleStatsWidget)
+    , mStore(store)
+    , mSessionOnly(false)
 {
     ui->setupUi(this);
 
@@ -201,6 +204,20 @@ TurtleStatsWidget::~TurtleStatsWidget()
 void TurtleStatsWidget::showEvent(QShowEvent *event)
 {
     QWidget::showEvent(event);
+    refresh();
+}
+
+void TurtleStatsWidget::setSessionOnly(bool sessionOnly)
+{
+    mSessionOnly = sessionOnly;
+    refresh();
+}
+
+void TurtleStatsWidget::refresh()
+{
+    if (!isVisible())
+        return;
+
     updateTraffic();
     updateRequests();
 }
@@ -219,34 +236,35 @@ void TurtleStatsWidget::sample()
     const double seconds = mSinceLastSample.isValid() ? std::min(mSinceLastSample.elapsed() / 1000.0, 30.0)
                                                       : SAMPLE_PERIOD_MS / 1000.0;
     mSinceLastSample.start();
-    mTotals.download    += info.data_dn_Bps * seconds;
-    mTotals.upload      += info.data_up_Bps * seconds;
-    mTotals.forwarded   += info.unknown_updn_Bps * seconds;
-    mTotals.requestsIn  += info.tr_dn_Bps * seconds;
-    mTotals.requestsOut += info.tr_up_Bps * seconds;
+
+    TurtleTotals traffic;
+    traffic.dataIn      = info.data_dn_Bps * seconds;
+    traffic.dataOut     = info.data_up_Bps * seconds;
+    traffic.forwarded   = info.unknown_updn_Bps * seconds;
+    traffic.requestsIn  = info.tr_dn_Bps * seconds;
+    traffic.requestsOut = info.tr_up_Bps * seconds;
+    mStore->addTurtleTraffic(traffic);
 
     mHistory.push_back(info);
     while (mHistory.size() > (size_t)HISTORY_SAMPLES + 1)
         mHistory.pop_front();
 
-    if (isVisible()) {
-        updateTraffic();
-        updateRequests();
-    }
+    refresh();
 }
 
 void TurtleStatsWidget::updateTraffic()
 {
+    const TurtleTotals totals = mStore->turtleTotals(mSessionOnly);
+    ui->downloadValue->setText(sizeString(totals.dataIn));
+    ui->uploadValue->setText(sizeString(totals.dataOut));
+    ui->forwardedValue->setText(sizeString(totals.forwarded));
+    ui->requestsInValue->setText(sizeString(totals.requestsIn));
+    ui->requestsOutValue->setText(sizeString(totals.requestsOut));
+
     if (mHistory.empty())
         return;
 
     const TurtleTrafficStatisticsInfo& now = mHistory.back();
-    ui->downloadValue->setText(sizeString(mTotals.download));
-    ui->uploadValue->setText(sizeString(mTotals.upload));
-    ui->forwardedValue->setText(sizeString(mTotals.forwarded));
-    ui->requestsInValue->setText(sizeString(mTotals.requestsIn));
-    ui->requestsOutValue->setText(sizeString(mTotals.requestsOut));
-
     ui->downloadSpeed->setText(rateString(now.data_dn_Bps));
     ui->uploadSpeed->setText(rateString(now.data_up_Bps));
     ui->forwardedSpeed->setText(rateString(now.unknown_updn_Bps));

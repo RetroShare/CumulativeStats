@@ -8,7 +8,7 @@
     <layout class="QHBoxLayout" name="tileLayout">
      <item>
       <widget class="QFrame" name="downloadTile">
-       <property name="toolTip"><string>File data received through tunnels, since RetroShare was started</string></property>
+       <property name="toolTip"><string>File data received through tunnels</string></property>
        <property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
        <layout class="QVBoxLayout" name="downloadLayout">
         <property name="spacing"><number>2</number></property>
@@ -33,7 +33,7 @@
      </item>
      <item>
       <widget class="QFrame" name="uploadTile">
-       <property name="toolTip"><string>File data sent through tunnels, since RetroShare was started</string></property>
+       <property name="toolTip"><string>File data sent through tunnels</string></property>
        <property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
        <layout class="QVBoxLayout" name="uploadLayout">
         <property name="spacing"><number>2</number></property>
@@ -58,7 +58,7 @@
      </item>
      <item>
       <widget class="QFrame" name="forwardedTile">
-       <property name="toolTip"><string>Data of others passing through this node, since RetroShare was started</string></property>
+       <property name="toolTip"><string>Data of others passing through this node</string></property>
        <property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
        <layout class="QVBoxLayout" name="forwardedLayout">
         <property name="spacing"><number>2</number></property>
@@ -83,7 +83,7 @@
      </item>
      <item>
       <widget class="QFrame" name="requestsInTile">
-       <property name="toolTip"><string>Tunnel requests received from friends, since RetroShare was started</string></property>
+       <property name="toolTip"><string>Tunnel requests received from friends</string></property>
        <property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
        <layout class="QVBoxLayout" name="requestsInLayout">
         <property name="spacing"><number>2</number></property>
@@ -108,7 +108,7 @@
      </item>
      <item>
       <widget class="QFrame" name="requestsOutTile">
-       <property name="toolTip"><string>Tunnel requests sent to friends, since RetroShare was started</string></property>
+       <property name="toolTip"><string>Tunnel requests sent to friends</string></property>
        <property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
        <layout class="QVBoxLayout" name="requestsOutLayout">
         <property name="spacing"><number>2</number></property>
