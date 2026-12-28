@@ -20,6 +20,7 @@
 
 #include "CumulativeStatsWidget.h"
 #include "CumulativeStatsStore.h"
+#include "TurtleStatsWidget.h"
 
 #include <algorithm>
 #include <vector>
@@ -95,6 +96,7 @@ QString uniqueCategory(const QStringList& categories, const QString& name)
     return unique;
 }
 
+enum Page { PAGE_FRIENDS = 0, PAGE_SERVICES = 1, PAGE_TURTLE = 2 };
 enum ChartViewMode { VIEW_DEFAULT = 0, VIEW_DOWN_UP_PIE = 1 };
 
 } // namespace
@@ -112,6 +114,7 @@ CumulativeStatsWidget::CumulativeStatsWidget(CumulativeStatsStore *store, QWidge
     pageSelector = new QComboBox(this);
     pageSelector->addItem(tr("Friends Statistics"), 0);
     pageSelector->addItem(tr("Services Statistics"), 1);
+    pageSelector->addItem(tr("Turtle Statistics"), 2);
     
     connect(pageSelector, QOverload<int>::of(&QComboBox::currentIndexChanged),
             this, &CumulativeStatsWidget::handlePageSwitch);
@@ -130,6 +133,10 @@ CumulativeStatsWidget::CumulativeStatsWidget(CumulativeStatsStore *store, QWidge
     QVBoxLayout *servicesLayout = new QVBoxLayout(servicePage);
     // ... add serviceTree and charts to serviceLayout ...
     stackedWidget->addWidget(servicePage);
+
+    // --- Create Turtle Page ---
+    turtlePage = new TurtleStatsWidget();
+    stackedWidget->addWidget(turtlePage);
     
     // Charts container
     friendChartSplitter = new QSplitter(Qt::Horizontal);
@@ -277,10 +284,10 @@ CumulativeStatsWidget::~CumulativeStatsWidget()
 
 void CumulativeStatsWidget::updateDisplay()
 {
-    if (stackedWidget->currentIndex() == 0) {
-        updatePeerStats();
-    } else {
-        updateServiceStats();
+    switch (stackedWidget->currentIndex()) {
+    case PAGE_FRIENDS:  updatePeerStats(); break;
+    case PAGE_SERVICES: updateServiceStats(); break;
+    default: break; // the turtle page updates itself
     }
 }
 
@@ -443,16 +450,16 @@ void CumulativeStatsWidget::updateServiceStats()
     serviceNames[0x0021] = "Bandwidth";
     serviceNames[0x0101] = "Banlist";
     serviceNames[0x0102] = "Status";
-    serviceNames[0x0028] = "GXS Tunnels";
-    serviceNames[0x0211] = "GXS Identity";
-    serviceNames[0x0213] = "GXS Wiki";
-    serviceNames[0x0214] = "GXS Wire";
-    serviceNames[0x0215] = "GXS Forums";
-    serviceNames[0x0216] = "GXS Boards";
-    serviceNames[0x0217] = "GXS Channels";
-    serviceNames[0x0218] = "GXS Circles";
-    serviceNames[0x0219] = "GXS Reputation";
-    serviceNames[0x0230] = "GXS Mails";
+    serviceNames[0x0028] = "Tunnels";
+    serviceNames[0x0211] = "Identity";
+    serviceNames[0x0213] = "Wiki";
+    serviceNames[0x0214] = "Wire";
+    serviceNames[0x0215] = "Forums";
+    serviceNames[0x0216] = "Boards";
+    serviceNames[0x0217] = "Channels";
+    serviceNames[0x0218] = "Circles";
+    serviceNames[0x0219] = "Reputation";
+    serviceNames[0x0230] = "Mails";
     serviceNames[0x1011] = "RTT";
     serviceNames[0x2003] = "FeedReader";
     serviceNames[0xa021] = "VOIP";
@@ -641,6 +648,8 @@ void CumulativeStatsWidget::updateTheme(int index)
     servicePieChartView->chart()->setTheme(theme);
     serviceUploadPieChartView->chart()->setTheme(theme);
 
+    turtlePage->setTheme(theme);
+
     // save immediately, so that the choice is not lost if RetroShare isn't closed properly
     if (!m_bProcessSettings)
         processSettings(false);
@@ -667,6 +676,7 @@ void CumulativeStatsWidget::updateModeButton()
 void CumulativeStatsWidget::handlePageSwitch(int index)
 {
     stackedWidget->setCurrentIndex(index);
+    updateControls();
 
     // Not while hidden, showEvent() refreshes the page. Drawing the charts already while the
     // settings are loaded would leave a second set of axes behind: axes replaced before the
@@ -688,6 +698,16 @@ void CumulativeStatsWidget::handleViewSwitch(int /*index*/)
 
     if (!m_bProcessSettings)
         processSettings(false);
+}
+
+// The turtle page only has live data: no chart view, no lifetime statistics and nothing to clear
+void CumulativeStatsWidget::updateControls()
+{
+    const bool cumulative = stackedWidget->currentIndex() != PAGE_TURTLE;
+
+    viewSelector->setVisible(cumulative);
+    modeToggleButton->setVisible(cumulative);
+    clearButton->setVisible(cumulative);
 }
 
 void CumulativeStatsWidget::applyChartView()

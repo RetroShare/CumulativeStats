@@ -9,6 +9,8 @@ It displays:
 - bar charts and pie charts for the top ten entries;
 - lifetime statistics (saved across restarts) or statistics of the current session;
 - tables with all friends and services;
+- live turtle router statistics: traffic of the last 5 minutes, chance to forward a
+  tunnel request, and tunnel or search requests per friend by age and hops;
 - configurable Qt Charts themes;
 - a button to clear cumulative traffic statistics.
 
@@ -74,6 +76,8 @@ directory used by the other plugins.
 - `CumulativeStatsPlugin.cpp/.h` — RetroShare plugin entry point and metadata;
 - `CumulativeStatsStore.cpp/.h` — collects the traffic totals and saves them;
 - `CumulativeStatsWidget.cpp/.h` — statistics page and chart implementation;
+- `TurtleStatsWidget.cpp/.h/.ui` — turtle router page, the layout can be edited in Designer;
+- `TurtleStatsViews.cpp/.h` — grid with the requests per friend and chart view for Designer;
 - `CumulativeStats_images.qrc` and `stats.svg` — plugin page icon;
 - `CumulativeStats.pro` — qmake project file.
 

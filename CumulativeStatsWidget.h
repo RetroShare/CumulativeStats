@@ -39,6 +39,7 @@ class QSplitter;
 class QStackedWidget;
 class QTimer;
 class CumulativeStatsStore;
+class TurtleStatsWidget;
 
 // Check if we are on Qt 6 or higher
 #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
@@ -80,6 +81,7 @@ private:
     void updateServiceStats();
     void updateModeButton();
     void applyChartView();
+    void updateControls();
 
     typedef std::vector<std::pair<QString, uint64_t>> PieEntries; // name, bytes
     void addPieSeries(QChartView *chartView, PieEntries entries);
@@ -103,6 +105,7 @@ private:
     
     QWidget *peerPage;
     QWidget *servicePage;
+    TurtleStatsWidget *turtlePage;
 
     // Peer tab
     QSplitter *friendChartSplitter;

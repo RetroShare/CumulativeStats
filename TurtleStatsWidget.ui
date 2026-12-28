@@ -1,0 +1,201 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>TurtleStatsWidget</class>
+ <widget class="QWidget" name="TurtleStatsWidget">
+  <property name="geometry"><rect><x>0</x><y>0</y><width>1000</width><height>640</height></rect></property>
+  <layout class="QVBoxLayout" name="verticalLayout">
+   <item>
+    <layout class="QHBoxLayout" name="tileLayout">
+     <item>
+      <widget class="QFrame" name="downloadTile">
+       <property name="toolTip"><string>File data received through tunnels, since RetroShare was started</string></property>
+       <property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
+       <layout class="QVBoxLayout" name="downloadLayout">
+        <property name="spacing"><number>2</number></property>
+        <item>
+         <widget class="QLabel" name="downloadLabel">
+          <property name="text"><string>File data in</string></property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QLabel" name="downloadValue">
+          <property name="font"><font><pointsize>14</pointsize><weight>75</weight><bold>true</bold></font></property>
+          <property name="text"><string notr="true">-</string></property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QLabel" name="downloadSpeed">
+          <property name="text"><string notr="true">-</string></property>
+         </widget>
+        </item>
+       </layout>
+      </widget>
+     </item>
+     <item>
+      <widget class="QFrame" name="uploadTile">
+       <property name="toolTip"><string>File data sent through tunnels, since RetroShare was started</string></property>
+       <property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
+       <layout class="QVBoxLayout" name="uploadLayout">
+        <property name="spacing"><number>2</number></property>
+        <item>
+         <widget class="QLabel" name="uploadLabel">
+          <property name="text"><string>File data out</string></property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QLabel" name="uploadValue">
+          <property name="font"><font><pointsize>14</pointsize><weight>75</weight><bold>true</bold></font></property>
+          <property name="text"><string notr="true">-</string></property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QLabel" name="uploadSpeed">
+          <property name="text"><string notr="true">-</string></property>
+         </widget>
+        </item>
+       </layout>
+      </widget>
+     </item>
+     <item>
+      <widget class="QFrame" name="forwardedTile">
+       <property name="toolTip"><string>Data of others passing through this node, since RetroShare was started</string></property>
+       <property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
+       <layout class="QVBoxLayout" name="forwardedLayout">
+        <property name="spacing"><number>2</number></property>
+        <item>
+         <widget class="QLabel" name="forwardedLabel">
+          <property name="text"><string>Forwarded</string></property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QLabel" name="forwardedValue">
+          <property name="font"><font><pointsize>14</pointsize><weight>75</weight><bold>true</bold></font></property>
+          <property name="text"><string notr="true">-</string></property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QLabel" name="forwardedSpeed">
+          <property name="text"><string notr="true">-</string></property>
+         </widget>
+        </item>
+       </layout>
+      </widget>
+     </item>
+     <item>
+      <widget class="QFrame" name="requestsInTile">
+       <property name="toolTip"><string>Tunnel requests received from friends, since RetroShare was started</string></property>
+       <property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
+       <layout class="QVBoxLayout" name="requestsInLayout">
+        <property name="spacing"><number>2</number></property>
+        <item>
+         <widget class="QLabel" name="requestsInLabel">
+          <property name="text"><string>Tunnel requests in</string></property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QLabel" name="requestsInValue">
+          <property name="font"><font><pointsize>14</pointsize><weight>75</weight><bold>true</bold></font></property>
+          <property name="text"><string notr="true">-</string></property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QLabel" name="requestsInSpeed">
+          <property name="text"><string notr="true">-</string></property>
+         </widget>
+        </item>
+       </layout>
+      </widget>
+     </item>
+     <item>
+      <widget class="QFrame" name="requestsOutTile">
+       <property name="toolTip"><string>Tunnel requests sent to friends, since RetroShare was started</string></property>
+       <property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
+       <layout class="QVBoxLayout" name="requestsOutLayout">
+        <property name="spacing"><number>2</number></property>
+        <item>
+         <widget class="QLabel" name="requestsOutLabel">
+          <property name="text"><string>Tunnel requests out</string></property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QLabel" name="requestsOutValue">
+          <property name="font"><font><pointsize>14</pointsize><weight>75</weight><bold>true</bold></font></property>
+          <property name="text"><string notr="true">-</string></property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QLabel" name="requestsOutSpeed">
+          <property name="text"><string notr="true">-</string></property>
+         </widget>
+        </item>
+       </layout>
+      </widget>
+     </item>
+    </layout>
+   </item>
+   <item>
+    <widget class="QSplitter" name="splitter">
+     <property name="sizePolicy"><sizepolicy hsizetype="Expanding" vsizetype="Expanding"><horstretch>0</horstretch><verstretch>1</verstretch></sizepolicy></property>
+     <property name="orientation"><enum>Qt::Vertical</enum></property>
+     <property name="childrenCollapsible"><bool>false</bool></property>
+     <widget class="QSplitter" name="chartSplitter">
+      <property name="orientation"><enum>Qt::Horizontal</enum></property>
+      <widget class="TurtleChartView" name="trafficChart">
+       <property name="sizePolicy"><sizepolicy hsizetype="Expanding" vsizetype="Expanding"><horstretch>3</horstretch><verstretch>0</verstretch></sizepolicy></property>
+       <property name="minimumSize"><size><width>250</width><height>230</height></size></property>
+      </widget>
+      <widget class="TurtleChartView" name="probabilityChart">
+       <property name="sizePolicy"><sizepolicy hsizetype="Expanding" vsizetype="Expanding"><horstretch>2</horstretch><verstretch>0</verstretch></sizepolicy></property>
+       <property name="minimumSize"><size><width>200</width><height>230</height></size></property>
+      </widget>
+     </widget>
+     <widget class="QWidget" name="requestPanel">
+      <layout class="QVBoxLayout" name="requestLayout">
+       <property name="leftMargin"><number>0</number></property>
+       <property name="topMargin"><number>0</number></property>
+       <property name="rightMargin"><number>0</number></property>
+       <property name="bottomMargin"><number>0</number></property>
+       <item>
+        <layout class="QHBoxLayout" name="requestHeader">
+         <item>
+          <widget class="QComboBox" name="requestTypeSelector">
+           <item><property name="text"><string>Tunnel requests</string></property></item>
+           <item><property name="text"><string>Search requests</string></property></item>
+          </widget>
+         </item>
+         <item>
+          <widget class="QLabel" name="requestSummary">
+           <property name="text"><string notr="true"/></property>
+          </widget>
+         </item>
+         <item>
+          <spacer name="requestSpacer">
+           <property name="orientation"><enum>Qt::Horizontal</enum></property>
+           <property name="sizeHint" stdset="0"><size><width>40</width><height>20</height></size></property>
+          </spacer>
+         </item>
+        </layout>
+       </item>
+       <item>
+        <widget class="QScrollArea" name="heatmapScrollArea">
+         <property name="minimumSize"><size><width>0</width><height>120</height></size></property>
+         <property name="frameShape"><enum>QFrame::NoFrame</enum></property>
+         <property name="widgetResizable"><bool>true</bool></property>
+         <widget class="TurtleHeatmap" name="heatmap">
+          <property name="geometry"><rect><x>0</x><y>0</y><width>980</width><height>250</height></rect></property>
+         </widget>
+        </widget>
+       </item>
+      </layout>
+     </widget>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <customwidgets>
+  <customwidget><class>TurtleChartView</class><extends>QGraphicsView</extends><header>TurtleStatsViews.h</header></customwidget>
+  <customwidget><class>TurtleHeatmap</class><extends>QWidget</extends><header>TurtleStatsViews.h</header><container>1</container></customwidget>
+ </customwidgets>
+ <resources/>
+ <connections/>
+</ui>
