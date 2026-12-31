@@ -19,6 +19,7 @@
  *******************************************************************************/
 
 #include "TurtleStatsViews.h"
+#include "StatsUtils.h"
 
 #include <QChart>
 #include <QGradient>
@@ -28,17 +29,6 @@
 #include <QToolTip>
 
 #include <algorithm>
-
-namespace {
-
-QColor mix(const QColor& from, const QColor& to, double amount)
-{
-    return QColor::fromRgbF(from.redF()   + (to.redF()   - from.redF())   * amount,
-                            from.greenF() + (to.greenF() - from.greenF()) * amount,
-                            from.blueF()  + (to.blueF()  - from.blueF())  * amount);
-}
-
-} // namespace
 
 TurtleChartView::TurtleChartView(QWidget *parent)
     : QChartView(new QChart(), parent)
@@ -128,10 +118,10 @@ QSize TurtleHeatmap::minimumSizeHint() const
 QColor TurtleHeatmap::cellColor(int value, int maximum) const
 {
     if (value <= 0 || maximum <= 0)
-        return mix(mSurface, mText, 0.07);
+        return mixColors(mSurface, mText, 0.07);
 
     // Start well above the color of empty cells, so that a single request is visible
-    return mix(mSurface, mAccent, 0.25 + 0.75 * value / maximum);
+    return mixColors(mSurface, mAccent, 0.25 + 0.75 * value / maximum);
 }
 
 void TurtleHeatmap::paintEvent(QPaintEvent * /*event*/)
@@ -141,7 +131,7 @@ void TurtleHeatmap::paintEvent(QPaintEvent * /*event*/)
 
     const Geometry g = geometryForSize();
     const QFontMetrics fm(font());
-    const QColor mutedText = mix(mSurface, mText, 0.65);
+    const QColor mutedText = mixColors(mSurface, mText, 0.65);
 
     if (mRows.empty()) {
         painter.setPen(mutedText);

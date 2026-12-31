@@ -12,6 +12,7 @@ It displays:
 - tables with all friends and services;
 - turtle router statistics: transferred sizes, traffic of the last 5 minutes, chance to forward a
   tunnel request, and tunnel or search requests per friend by age and hops;
+- global router state: pending messages, best routes, routing matrix and own keys;
 - configurable Qt Charts themes;
 - a button to clear cumulative traffic statistics.
 
@@ -81,6 +82,9 @@ directory used by the other plugins.
 - `CumulativeStatsWidget.cpp/.h` — statistics page and chart implementation;
 - `TurtleStatsWidget.cpp/.h/.ui` — turtle router page, the layout can be edited in Designer;
 - `TurtleStatsViews.cpp/.h` — grid with the requests per friend and chart view for Designer;
+- `GlobalRouterStatsWidget.cpp/.h/.ui` — global router page, the layout can be edited in Designer;
+- `GlobalRouterStatsViews.cpp/.h` — routing matrix and bar view of that page, drawn with QPainter;
+- `StatsUtils.cpp/.h` — helpers shared by the pages;
 - `CumulativeStats_images.qrc` and `stats.svg` — plugin page icon;
 - `CumulativeStats.pro` — qmake project file.
 

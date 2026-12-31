@@ -41,6 +41,7 @@ class QTimer;
 class QLabel;
 class CumulativeStatsStore;
 class TurtleStatsWidget;
+class GlobalRouterStatsWidget;
 
 // Check if we are on Qt 6 or higher
 #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
@@ -109,6 +110,7 @@ private:
     QWidget *peerPage;
     QWidget *servicePage;
     TurtleStatsWidget *turtlePage;
+    GlobalRouterStatsWidget *globalRouterPage;
 
     // Peer tab
     QSplitter *friendChartSplitter;

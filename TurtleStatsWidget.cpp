@@ -21,6 +21,7 @@
 #include "TurtleStatsWidget.h"
 #include "ui_TurtleStatsWidget.h"
 #include "CumulativeStatsStore.h"
+#include "StatsUtils.h"
 
 #include <QBarCategoryAxis>
 #include <QBarSeries>
@@ -36,39 +37,14 @@
 #include <map>
 #include <vector>
 
-#include <retroshare/rspeers.h>
 
 namespace {
 
 const int NB_PROBABILITIES = 7; // as provided by the turtle router
 
-QString sizeString(double bytes)
-{
-    static const char *units[] = { "B", "KB", "MB", "GB", "TB" };
-    int unit = 0;
-    while (bytes >= 1024 && unit < 4) {
-        bytes /= 1024;
-        ++unit;
-    }
-    return QString::number(bytes, 'f', unit == 0 ? 0 : 2) + " " + units[unit];
-}
-
 QString rateString(double bytesPerSecond)
 {
     return sizeString(bytesPerSecond) + "/s";
-}
-
-QString friendName(const RsPeerId& id)
-{
-    RsPeerDetails details;
-    if (!rsPeers || !rsPeers->getPeerDetails(id, details))
-        return QString::fromStdString(id.toStdString());
-
-    // With the location, because a friend can have several nodes
-    QString name = QString::fromUtf8(details.name.c_str());
-    if (!details.location.empty())
-        name += " (" + QString::fromUtf8(details.location.c_str()) + ")";
-    return name;
 }
 
 template<class REQUEST>

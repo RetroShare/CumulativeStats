@@ -1,0 +1,14 @@
+temp/obj/CumulativeStatsPlugin.o
+temp/obj/CumulativeStatsStore.o
+temp/obj/CumulativeStatsWidget.o
+temp/obj/TurtleStatsViews.o
+temp/obj/TurtleStatsWidget.o
+temp/obj/GlobalRouterStatsViews.o
+temp/obj/GlobalRouterStatsWidget.o
+temp/obj/StatsUtils.o
+temp/obj/qrc_CumulativeStats_images.o
+temp/obj/moc_CumulativeStatsWidget.o
+temp/obj/moc_TurtleStatsViews.o
+temp/obj/moc_TurtleStatsWidget.o
+temp/obj/moc_GlobalRouterStatsViews.o
+temp/obj/moc_GlobalRouterStatsWidget.o

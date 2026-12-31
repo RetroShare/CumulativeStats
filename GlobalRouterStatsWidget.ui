@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>GlobalRouterStatsWidget</class>
+ <widget class="QWidget" name="GlobalRouterStatsWidget">
+  <property name="geometry"><rect><x>0</x><y>0</y><width>1000</width><height>640</height></rect></property>
+  <layout class="QVBoxLayout" name="verticalLayout">
+   <item>
+    <layout class="QHBoxLayout" name="tileLayout">
+     <item>
+      <widget class="QFrame" name="pendingTile">
+       <property name="toolTip"><string>Messages kept by this node until they are delivered, own ones and those of friends</string></property>
+       <property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
+       <layout class="QVBoxLayout" name="pendingLayout">
+        <property name="spacing"><number>2</number></property>
+        <item><widget class="QLabel" name="pendingLabel"><property name="text"><string>Pending messages</string></property></widget></item>
+        <item>
+         <widget class="QLabel" name="pendingValue">
+          <property name="font"><font><pointsize>14</pointsize><weight>75</weight><bold>true</bold></font></property>
+          <property name="text"><string notr="true">-</string></property>
+         </widget>
+        </item>
+        <item><widget class="QLabel" name="pendingInfo"><property name="text"><string notr="true"/></property></widget></item>
+       </layout>
+      </widget>
+     </item>
+     <item>
+      <widget class="QFrame" name="oldestTile">
+       <property name="toolTip"><string>Age of the oldest pending message</string></property>
+       <property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
+       <layout class="QVBoxLayout" name="oldestLayout">
+        <property name="spacing"><number>2</number></property>
+        <item><widget class="QLabel" name="oldestLabel"><property name="text"><string>Longest waiting</string></property></widget></item>
+        <item>
+         <widget class="QLabel" name="oldestValue">
+          <property name="font"><font><pointsize>14</pointsize><weight>75</weight><bold>true</bold></font></property>
+          <property name="text"><string notr="true">-</string></property>
+         </widget>
+        </item>
+        <item><widget class="QLabel" name="oldestInfo"><property name="text"><string notr="true"/></property></widget></item>
+       </layout>
+      </widget>
+     </item>
+     <item>
+      <widget class="QFrame" name="destinationsTile">
+       <property name="toolTip"><string>Identities for which the global router has seen traffic</string></property>
+       <property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
+       <layout class="QVBoxLayout" name="destinationsLayout">
+        <property name="spacing"><number>2</number></property>
+        <item><widget class="QLabel" name="destinationsLabel"><property name="text"><string>Known destinations</string></property></widget></item>
+        <item>
+         <widget class="QLabel" name="destinationsValue">
+          <property name="font"><font><pointsize>14</pointsize><weight>75</weight><bold>true</bold></font></property>
+          <property name="text"><string notr="true">-</string></property>
+         </widget>
+        </item>
+        <item><widget class="QLabel" name="destinationsInfo"><property name="text"><string notr="true"/></property></widget></item>
+       </layout>
+      </widget>
+     </item>
+     <item>
+      <widget class="QFrame" name="friendsTile">
+       <property name="toolTip"><string>Friend nodes that are the best route to at least one destination</string></property>
+       <property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
+       <layout class="QVBoxLayout" name="friendsLayout">
+        <property name="spacing"><number>2</number></property>
+        <item><widget class="QLabel" name="friendsLabel"><property name="text"><string>Routing friends</string></property></widget></item>
+        <item>
+         <widget class="QLabel" name="friendsValue">
+          <property name="font"><font><pointsize>14</pointsize><weight>75</weight><bold>true</bold></font></property>
+          <property name="text"><string notr="true">-</string></property>
+         </widget>
+        </item>
+        <item><widget class="QLabel" name="friendsInfo"><property name="text"><string notr="true"/></property></widget></item>
+       </layout>
+      </widget>
+     </item>
+     <item>
+      <widget class="QFrame" name="keysTile">
+       <property name="toolTip"><string>Own identities that can receive messages through the global router</string></property>
+       <property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
+       <layout class="QVBoxLayout" name="keysLayout">
+        <property name="spacing"><number>2</number></property>
+        <item><widget class="QLabel" name="keysLabel"><property name="text"><string>Own keys</string></property></widget></item>
+        <item>
+         <widget class="QLabel" name="keysValue">
+          <property name="font"><font><pointsize>14</pointsize><weight>75</weight><bold>true</bold></font></property>
+          <property name="text"><string notr="true">-</string></property>
+         </widget>
+        </item>
+        <item><widget class="QLabel" name="keysInfo"><property name="text"><string notr="true"/></property></widget></item>
+       </layout>
+      </widget>
+     </item>
+    </layout>
+   </item>
+   <item>
+    <widget class="QSplitter" name="splitter">
+     <property name="sizePolicy"><sizepolicy hsizetype="Expanding" vsizetype="Expanding"><horstretch>0</horstretch><verstretch>1</verstretch></sizepolicy></property>
+     <property name="orientation"><enum>Qt::Vertical</enum></property>
+     <property name="childrenCollapsible"><bool>false</bool></property>
+     <widget class="QSplitter" name="chartSplitter">
+      <property name="orientation"><enum>Qt::Horizontal</enum></property>
+      <widget class="RankedBarView" name="routeChart">
+       <property name="sizePolicy"><sizepolicy hsizetype="Expanding" vsizetype="Expanding"><horstretch>0</horstretch><verstretch>0</verstretch></sizepolicy></property>
+      </widget>
+      <widget class="RankedBarView" name="statusChart">
+       <property name="sizePolicy"><sizepolicy hsizetype="Expanding" vsizetype="Expanding"><horstretch>0</horstretch><verstretch>0</verstretch></sizepolicy></property>
+      </widget>
+     </widget>
+     <widget class="QTabWidget" name="tabWidget">
+      <property name="currentIndex"><number>0</number></property>
+      <widget class="QWidget" name="messagesTab">
+       <attribute name="title"><string>Pending messages</string></attribute>
+       <layout class="QVBoxLayout" name="messagesTabLayout">
+        <property name="leftMargin"><number>0</number></property>
+        <property name="topMargin"><number>0</number></property>
+        <property name="rightMargin"><number>0</number></property>
+        <property name="bottomMargin"><number>0</number></property>
+        <item>
+         <widget class="QTreeWidget" name="messageList">
+          <property name="alternatingRowColors"><bool>true</bool></property>
+          <property name="rootIsDecorated"><bool>false</bool></property>
+          <property name="uniformRowHeights"><bool>true</bool></property>
+          <property name="sortingEnabled"><bool>true</bool></property>
+          <column><property name="text"><string>Destination</string></property></column>
+          <column><property name="text"><string>Status</string></property></column>
+          <column><property name="text"><string>Tunnel</string></property></column>
+          <column><property name="text"><string>Size</string></property></column>
+          <column><property name="text"><string>Waiting</string></property></column>
+          <column><property name="text"><string>Last sent</string></property></column>
+          <column><property name="text"><string>Copies</string></property></column>
+          <column><property name="text"><string>From</string></property></column>
+          <column><property name="text"><string>Message ID</string></property></column>
+         </widget>
+        </item>
+       </layout>
+      </widget>
+      <widget class="QWidget" name="matrixTab">
+       <attribute name="title"><string>Routing matrix</string></attribute>
+       <layout class="QVBoxLayout" name="matrixTabLayout">
+        <property name="leftMargin"><number>0</number></property>
+        <property name="topMargin"><number>0</number></property>
+        <property name="rightMargin"><number>0</number></property>
+        <property name="bottomMargin"><number>0</number></property>
+        <item>
+         <widget class="QScrollArea" name="matrixScrollArea">
+          <property name="frameShape"><enum>QFrame::NoFrame</enum></property>
+          <property name="widgetResizable"><bool>true</bool></property>
+          <widget class="RoutingMatrixView" name="matrix">
+           <property name="geometry"><rect><x>0</x><y>0</y><width>900</width><height>300</height></rect></property>
+          </widget>
+         </widget>
+        </item>
+       </layout>
+      </widget>
+      <widget class="QWidget" name="keysTab">
+       <attribute name="title"><string>Own keys</string></attribute>
+       <layout class="QVBoxLayout" name="keysTabLayout">
+        <property name="leftMargin"><number>0</number></property>
+        <property name="topMargin"><number>0</number></property>
+        <property name="rightMargin"><number>0</number></property>
+        <property name="bottomMargin"><number>0</number></property>
+        <item>
+         <widget class="QTreeWidget" name="keyList">
+          <property name="alternatingRowColors"><bool>true</bool></property>
+          <property name="rootIsDecorated"><bool>false</bool></property>
+          <property name="uniformRowHeights"><bool>true</bool></property>
+          <property name="sortingEnabled"><bool>true</bool></property>
+          <column><property name="text"><string>Identity</string></property></column>
+          <column><property name="text"><string>Used for</string></property></column>
+          <column><property name="text"><string>Service</string></property></column>
+          <column><property name="text"><string>ID</string></property></column>
+         </widget>
+        </item>
+       </layout>
+      </widget>
+     </widget>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <customwidgets>
+  <customwidget><class>RankedBarView</class><extends>QWidget</extends><header>GlobalRouterStatsViews.h</header><container>1</container></customwidget>
+  <customwidget><class>RoutingMatrixView</class><extends>QWidget</extends><header>GlobalRouterStatsViews.h</header><container>1</container></customwidget>
+ </customwidgets>
+ <resources/>
+ <connections/>
+</ui>

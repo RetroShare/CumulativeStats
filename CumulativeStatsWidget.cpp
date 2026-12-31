@@ -21,6 +21,7 @@
 #include "CumulativeStatsWidget.h"
 #include "CumulativeStatsStore.h"
 #include "TurtleStatsWidget.h"
+#include "GlobalRouterStatsWidget.h"
 
 #include <algorithm>
 #include <vector>
@@ -98,7 +99,7 @@ QString uniqueCategory(const QStringList& categories, const QString& name)
     return unique;
 }
 
-enum Page { PAGE_FRIENDS = 0, PAGE_SERVICES = 1, PAGE_TURTLE = 2 };
+enum Page { PAGE_FRIENDS = 0, PAGE_SERVICES = 1, PAGE_TURTLE = 2, PAGE_GLOBAL_ROUTER = 3 };
 enum ChartViewMode { VIEW_DEFAULT = 0, VIEW_DOWN_UP_PIE = 1 };
 
 } // namespace
@@ -117,6 +118,7 @@ CumulativeStatsWidget::CumulativeStatsWidget(CumulativeStatsStore *store, QWidge
     pageSelector->addItem(tr("Friends Statistics"), 0);
     pageSelector->addItem(tr("Services Statistics"), 1);
     pageSelector->addItem(tr("Turtle Statistics"), 2);
+    pageSelector->addItem(tr("Global Router Statistics"), 3);
     
     connect(pageSelector, QOverload<int>::of(&QComboBox::currentIndexChanged),
             this, &CumulativeStatsWidget::handlePageSwitch);
@@ -139,6 +141,11 @@ CumulativeStatsWidget::CumulativeStatsWidget(CumulativeStatsStore *store, QWidge
     // --- Create Turtle Page ---
     turtlePage = new TurtleStatsWidget(mStore);
     stackedWidget->addWidget(turtlePage);
+
+    // --- Create Global Router Page ---
+    globalRouterPage = new GlobalRouterStatsWidget();
+    globalRouterPage->setTheme(QChart::ChartThemeLight); // default, see processSettings()
+    stackedWidget->addWidget(globalRouterPage);
     
     // Charts container
     friendChartSplitter = new QSplitter(Qt::Horizontal);
@@ -293,6 +300,7 @@ void CumulativeStatsWidget::updateDisplay()
     switch (stackedWidget->currentIndex()) {
     case PAGE_FRIENDS:  updatePeerStats(); break;
     case PAGE_SERVICES: updateServiceStats(); break;
+    case PAGE_GLOBAL_ROUTER: globalRouterPage->refresh(); break;
     default: break; // the turtle page updates itself
     }
 }
@@ -656,6 +664,7 @@ void CumulativeStatsWidget::updateTheme(int index)
     serviceUploadPieChartView->chart()->setTheme(theme);
 
     turtlePage->setTheme(theme);
+    globalRouterPage->setTheme(theme);
 
     // save immediately, so that the choice is not lost if RetroShare isn't closed properly
     if (!m_bProcessSettings)
@@ -684,7 +693,7 @@ void CumulativeStatsWidget::updateModeButton()
 // Tells how old the lifetime statistics are
 void CumulativeStatsWidget::updateSinceLabel()
 {
-    sinceLabel->setVisible(!mUseSessionStats);
+    sinceLabel->setVisible(!mUseSessionStats && stackedWidget->currentIndex() != PAGE_GLOBAL_ROUTER);
 
     const QDateTime start = QDateTime::fromSecsSinceEpoch(mStore->lifetimeStart());
     const qint64 days = start.date().daysTo(QDate::currentDate());
@@ -729,10 +738,16 @@ void CumulativeStatsWidget::handleViewSwitch(int /*index*/)
         processSettings(false);
 }
 
-// The turtle page has its own charts, without the Default and Down/Up views
+// The router pages have their own charts, without the Default and Down/Up views.
+// The global router page only shows its current state: no lifetime statistics and nothing to clear.
 void CumulativeStatsWidget::updateControls()
 {
-    viewSelector->setVisible(stackedWidget->currentIndex() != PAGE_TURTLE);
+    const int page = stackedWidget->currentIndex();
+
+    viewSelector->setVisible(page == PAGE_FRIENDS || page == PAGE_SERVICES);
+    modeToggleButton->setVisible(page != PAGE_GLOBAL_ROUTER);
+    clearButton->setVisible(page != PAGE_GLOBAL_ROUTER);
+    updateSinceLabel();
 }
 
 void CumulativeStatsWidget::applyChartView()
