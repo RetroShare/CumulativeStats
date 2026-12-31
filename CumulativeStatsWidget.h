@@ -38,6 +38,7 @@ class QComboBox;
 class QSplitter;
 class QStackedWidget;
 class QTimer;
+class QLabel;
 class CumulativeStatsStore;
 class TurtleStatsWidget;
 
@@ -80,6 +81,7 @@ private:
     void updatePeerStats();
     void updateServiceStats();
     void updateModeButton();
+    void updateSinceLabel();
     void applyChartView();
     void updateControls();
 
@@ -90,6 +92,7 @@ private:
 
     bool mUseSessionStats; // False = Lifetime, True = Session
     QPushButton *modeToggleButton;
+    QLabel *sinceLabel; // start of the lifetime statistics
     
     CumulativeStatsStore *mStore; // owned by the plugin
     QTimer *mSampleTimer;

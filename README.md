@@ -7,7 +7,8 @@ It displays:
 - cumulative traffic by friend;
 - cumulative traffic by service;
 - bar charts and pie charts for the top ten entries;
-- lifetime statistics (saved across restarts) or statistics of the current session;
+- lifetime statistics (saved across restarts), with the date of the last reset, or
+  statistics of the current session;
 - tables with all friends and services;
 - turtle router statistics: transferred sizes, traffic of the last 5 minutes, chance to forward a
   tunnel request, and tunnel or search requests per friend by age and hops;
@@ -34,7 +35,9 @@ QT += charts
 
 ### MSYS2 (Windows):
 
-`pacman -S mingw-w64-ucrt-x86_64-qt5-charts`
+Qt 5: `pacman -S mingw-w64-ucrt-x86_64-qt5-charts`
+
+Qt 6: `pacman -S mingw-w64-x86_64-qt6-charts`
 
 Qt Charts must be installed for the selected Qt toolchain. On MinGW/Windows,
 the corresponding Qt Charts development package and runtime DLL must be

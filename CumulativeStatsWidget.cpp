@@ -26,6 +26,8 @@
 #include <vector>
 
 #include <QComboBox>
+#include <QDateTime>
+#include <QLocale>
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QTabWidget>
@@ -258,6 +260,8 @@ CumulativeStatsWidget::CumulativeStatsWidget(CumulativeStatsStore *store, QWidge
     bottomLayout->addWidget(pageSelector); 
     bottomLayout->addWidget(viewSelector);
     bottomLayout->addStretch();
+    sinceLabel = new QLabel(this);
+    bottomLayout->addWidget(sinceLabel);
     bottomLayout->addWidget(modeToggleButton);
     bottomLayout->addWidget(clearButton);
 
@@ -284,6 +288,8 @@ CumulativeStatsWidget::~CumulativeStatsWidget()
 
 void CumulativeStatsWidget::updateDisplay()
 {
+    updateSinceLabel();
+
     switch (stackedWidget->currentIndex()) {
     case PAGE_FRIENDS:  updatePeerStats(); break;
     case PAGE_SERVICES: updateServiceStats(); break;
@@ -673,6 +679,27 @@ void CumulativeStatsWidget::updateModeButton()
         modeToggleButton->setToolTip(tr("Click to view Session Stats"));
         modeToggleButton->setText(tr("Showing: Lifetime Stats"));
     }
+}
+
+// Tells how old the lifetime statistics are
+void CumulativeStatsWidget::updateSinceLabel()
+{
+    sinceLabel->setVisible(!mUseSessionStats);
+
+    const QDateTime start = QDateTime::fromSecsSinceEpoch(mStore->lifetimeStart());
+    const qint64 days = start.date().daysTo(QDate::currentDate());
+
+    QString age;
+    if (days <= 0)
+        age = tr("today");
+    else if (days == 1)
+        age = tr("1 day");
+    else
+        age = tr("%1 days").arg(days);
+
+    sinceLabel->setText(tr("Since %1 (%2)").arg(QLocale().toString(start.date(), QLocale::ShortFormat), age));
+    sinceLabel->setToolTip(tr("Lifetime statistics are collected since %1.\nThis is the last time they were cleared, or the first use of the plugin.")
+                           .arg(QLocale().toString(start, QLocale::ShortFormat)));
 }
 
 void CumulativeStatsWidget::handlePageSwitch(int index)

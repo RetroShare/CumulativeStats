@@ -64,6 +64,8 @@ const struct { const char *key; double TurtleTotals::*value; } TURTLE_KEYS[] = {
 	{ "TURTLE_REQUESTS_OUT", &TurtleTotals::requestsOut },
 };
 
+const char *LIFETIME_START_KEY = "LIFETIME_START";
+
 } // namespace
 
 TurtleTotals& TurtleTotals::operator+=(const TurtleTotals& other)
@@ -81,7 +83,7 @@ bool TurtleTotals::isEmpty() const
 }
 
 CumulativeStatsStore::CumulativeStatsStore()
-	: p3Config(), mStatsMtx("CumulativeStatsStore")
+	: p3Config(), mStatsMtx("CumulativeStatsStore"), mLifetimeStart(time(nullptr))
 {
 }
 
@@ -190,6 +192,12 @@ void CumulativeStatsStore::addTurtleTraffic(const TurtleTotals& traffic)
 	IndicateConfigChanged(RsConfigMgr::CheckPriority::SAVE_LESS);
 }
 
+rstime_t CumulativeStatsStore::lifetimeStart() const
+{
+	RS_STACK_MUTEX(mStatsMtx);
+	return mLifetimeStart;
+}
+
 void CumulativeStatsStore::clear()
 {
 	{
@@ -203,6 +211,7 @@ void CumulativeStatsStore::clear()
 		mSessionServices.clear();
 		mSavedTurtle = TurtleTotals();
 		mSessionTurtle = TurtleTotals();
+		mLifetimeStart = time(nullptr);
 	}
 	IndicateConfigChanged(RsConfigMgr::CheckPriority::SAVE_NOW);
 }
@@ -233,6 +242,12 @@ bool CumulativeStatsStore::saveList(bool& cleanup, std::list<RsItem*>& items)
 		kv.value = std::to_string((unsigned long long)(turtle.*entry.value));
 		values->tlvkvs.pairs.push_back(kv);
 	}
+
+	RsTlvKeyValue start;
+	start.key = LIFETIME_START_KEY;
+	start.value = std::to_string((long long)lifetimeStart());
+	values->tlvkvs.pairs.push_back(start);
+
 	items.push_back(values);
 	return true;
 }
@@ -240,6 +255,8 @@ bool CumulativeStatsStore::saveList(bool& cleanup, std::list<RsItem*>& items)
 bool CumulativeStatsStore::loadList(std::list<RsItem*>& items)
 {
 	RS_STACK_MUTEX(mStatsMtx);
+
+	rstime_t start = 0;
 
 	for (RsItem *item : items)
 	{
@@ -251,12 +268,28 @@ bool CumulativeStatsStore::loadList(std::list<RsItem*>& items)
 		else if (RsConfigKeyValueSet *values = dynamic_cast<RsConfigKeyValueSet*>(item))
 		{
 			for (const RsTlvKeyValue& kv : values->tlvkvs.pairs)
+			{
+				if (kv.key == LIFETIME_START_KEY)
+					start = std::strtoll(kv.value.c_str(), nullptr, 10);
+
 				for (const auto& entry : TURTLE_KEYS)
 					if (kv.key == entry.key)
 						mSavedTurtle.*entry.value = (double)std::strtoull(kv.value.c_str(), nullptr, 10);
+			}
 		}
 		delete item;
 	}
 	items.clear();
+
+	// Saved by an older version of the plugin: use the oldest recorded traffic
+	if (start <= 0)
+	{
+		start = mLifetimeStart;
+		for (const auto& entry : mSavedPeers)
+			if (entry.second.firstSeen > 0) start = std::min(start, entry.second.firstSeen);
+		for (const auto& entry : mSavedServices)
+			if (entry.second.firstSeen > 0) start = std::min(start, entry.second.firstSeen);
+	}
+	mLifetimeStart = start;
 	return true;
 }

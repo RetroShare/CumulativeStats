@@ -74,6 +74,9 @@ public:
 
 	void addTurtleTraffic(const TurtleTotals& traffic);
 
+	/// Start of the lifetime statistics: the last clear, or the first use of the plugin
+	rstime_t lifetimeStart() const;
+
 	void clear();
 
 	// The two halves of sample()
@@ -94,6 +97,7 @@ private:
 	PeerStats mSavedPeers, mSessionPeers;          // saved: from previous sessions
 	ServiceStats mSavedServices, mSessionServices;
 	TurtleTotals mSavedTurtle, mSessionTurtle;
+	rstime_t mLifetimeStart;
 
 	std::map<RsPeerId, Counters> mLastCounters;    // last connection counters seen
 	std::map<RsPeerId, rstime_t> mLastChunk;       // newest chunk already counted
