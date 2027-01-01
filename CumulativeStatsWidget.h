@@ -67,7 +67,8 @@ class CumulativeStatsWidget : public RsAutoUpdatePage
 {
     Q_OBJECT
 public:
-    CumulativeStatsWidget(CumulativeStatsStore *store, QWidget *parent = nullptr);
+    // canMove: offer to show the page in the Statistics window
+    CumulativeStatsWidget(CumulativeStatsStore *store, bool canMove, QWidget *parent = nullptr);
     virtual ~CumulativeStatsWidget();
     virtual void updateDisplay();
 
@@ -77,6 +78,7 @@ private slots:
     void toggleStatsMode(bool checked);
     void handlePageSwitch(int index);
     void handleViewSwitch(int index);
+    void handleLocationSwitch(int index);
 
 private:
     void updatePeerStats();
@@ -96,7 +98,6 @@ private:
     QLabel *sinceLabel; // start of the lifetime statistics
     
     CumulativeStatsStore *mStore; // owned by the plugin
-    QTimer *mSampleTimer;
     
     // Helper to format bytes
     QString formatSize(uint64_t bytes);
@@ -106,6 +107,7 @@ private:
     QStackedWidget *stackedWidget;
     QComboBox *pageSelector;
     QComboBox *viewSelector;
+    QComboBox *locationSelector; // main window or Statistics window
     
     QWidget *peerPage;
     QWidget *servicePage;

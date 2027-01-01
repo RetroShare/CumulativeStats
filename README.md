@@ -16,9 +16,10 @@ It displays:
 - configurable Qt Charts themes;
 - a button to clear cumulative traffic statistics.
 
-The plugin exposes the widget through
-`RsPlugin::qt_page()` and does not require changes to the main RetroShare GUI
-statistics window.
+The page is shown in the main window by default (`RsPlugin::qt_page()`). It can be
+moved to the Statistics window with the selector at the bottom of the page, the
+change applies after restarting RetroShare. This needs a RetroShare version with
+`RsPlugin::qt_statistics_page()` (plugin API 0x000102), otherwise the selector is hidden.
 
 ## Preview
 

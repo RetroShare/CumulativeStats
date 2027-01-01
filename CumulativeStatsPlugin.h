@@ -2,8 +2,16 @@
 
 #include <retroshare/rsplugin.h>
 #include <QIcon>
+#include <QPointer>
 
-class CumulativeStatsWidget;
+// RsPlugin::qt_statistics_page() is not available in older RetroShare versions, the page is
+// always in the main window then
+#if RS_PLUGIN_API_VERSION >= 0x000102
+#define CUMULATIVESTATS_HAS_STATISTICS_PAGE
+#endif
+
+#include "CumulativeStatsWidget.h"
+
 class CumulativeStatsStore;
 
 class CumulativeStatsPlugin : public RsPlugin
@@ -17,12 +25,19 @@ public:
     std::string configurationFileName() const override { return "cumulativestats.cfg"; }
     p3Config *p3_config() const override;
     MainPage *qt_page() const override;
+#ifdef CUMULATIVESTATS_HAS_STATISTICS_PAGE
+    MainPage *qt_statistics_page() const override;
+#endif
     QIcon *qt_icon() const override;
 private:
     CumulativeStatsStore *store() const;
+    CumulativeStatsWidget *page() const;
+    bool showInStatisticsWindow() const;
+    void startSampling() const;
 
     // Not deleted: RetroShare saves the configuration after the GUI is gone
     mutable CumulativeStatsStore *mStore = nullptr;
-    mutable CumulativeStatsWidget *mPage = nullptr;
+    mutable QPointer<CumulativeStatsWidget> mPage; // deleted by the window that shows it
+    mutable QTimer *mSampleTimer = nullptr;
     mutable QIcon *mIcon = nullptr;
 };
