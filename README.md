@@ -35,6 +35,19 @@ The plugin project requires:
 QT += charts
 ```
 
+### Arch Linux:
+
+`sudo pacman -S qt6-charts`
+
+
+### Debian / Ubuntu / Linux Mint:
+
+Qt 5: `sudo apt install libqt5charts5-dev`
+
+Qt 6: `sudo apt install qt6-charts-dev`
+
+For Qt 6 use `qmake6` instead of `qmake` to build the plugin.
+
 ### MSYS2 (Windows):
 
 Qt 5: `pacman -S mingw-w64-ucrt-x86_64-qt5-charts`
