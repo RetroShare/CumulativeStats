@@ -17,6 +17,9 @@ build/
 *.dll.a
 *.dylib
 
+# Generated from cumulativestats_version.h.in
+cumulativestats_version.h
+
 # Qt generated files
 moc_*.cpp
 qrc_*.cpp

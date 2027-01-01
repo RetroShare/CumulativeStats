@@ -1,10 +1,10 @@
 #include "CumulativeStatsPlugin.h"
 #include "CumulativeStatsWidget.h"
 #include "CumulativeStatsStore.h"
+#include "cumulativestats_version.h" // generated from cumulativestats_version.h.in
 #include "gui/settings/rsharesettings.h"
 #include <QCoreApplication>
 #include <QTimer>
-#include <cstdlib>
 
 extern "C" {
 #ifdef WIN32
@@ -21,10 +21,13 @@ __declspec(dllexport)
 uint32_t RETROSHARE_PLUGIN_api = RS_PLUGIN_API_VERSION;
 }
 
+// Own version of the plugin, not the version of RetroShare. The revision is the git commit.
 void CumulativeStatsPlugin::getPluginVersion(int &major, int &minor, int &build, int &revision) const
 {
-    major = RS_MAJOR_VERSION; minor = RS_MINOR_VERSION; build = RS_MINI_VERSION;
-    revision = abs(atoi(RS_EXTRA_VERSION));
+    major = CUMULATIVESTATS_VERSION_MAJOR;
+    minor = CUMULATIVESTATS_VERSION_MINOR;
+    build = CUMULATIVESTATS_VERSION_BUILD;
+    revision = CUMULATIVESTATS_GIT_REV_NUM;
 }
 
 CumulativeStatsStore *CumulativeStatsPlugin::store() const

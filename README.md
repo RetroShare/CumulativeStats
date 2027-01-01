@@ -87,6 +87,7 @@ directory used by the other plugins.
 - `GlobalRouterStatsViews.cpp/.h` — routing matrix and bar view of that page, drawn with QPainter;
 - `StatsUtils.cpp/.h` — helpers shared by the pages;
 - `CumulativeStats_images.qrc` and `stats.svg` — plugin page icon;
+- `cumulativestats_version.h.in` — version number of the plugin;
 - `CumulativeStats.pro` — qmake project file.
 
 ## Notes
