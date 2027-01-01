@@ -64,8 +64,7 @@ void CumulativeStatsPlugin::startSampling() const
 {
     if (mSampleTimer) return;
 
-    // Collect traffic all the time. Not done by the page, because the Statistics window
-    // creates it only when that window is opened for the first time.
+    // Collect traffic all the time, in whichever window the page is shown
     CumulativeStatsStore *s = store();
     mSampleTimer = new QTimer(QCoreApplication::instance());
     QObject::connect(mSampleTimer, &QTimer::timeout, mSampleTimer, [s]() { s->sample(); });
@@ -77,7 +76,11 @@ void CumulativeStatsPlugin::startSampling() const
 MainPage *CumulativeStatsPlugin::qt_page() const
 {
     startSampling();
-    return showInStatisticsWindow() ? nullptr : page();
+
+    // Also create the page now if it is for the Statistics window: its turtle page collects
+    // traffic too, and that window may be opened much later or not at all.
+    MainPage *p = page();
+    return showInStatisticsWindow() ? nullptr : p;
 }
 
 #ifdef CUMULATIVESTATS_HAS_STATISTICS_PAGE

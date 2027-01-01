@@ -766,7 +766,6 @@ void CumulativeStatsWidget::handleLocationSwitch(int index)
         index == 1 ? tr("This page will be shown in the Statistics window after you restart RetroShare.")
                    : tr("This page will be shown in the main window after you restart RetroShare."));
 }
-}
 
 void CumulativeStatsWidget::applyChartView()
 {

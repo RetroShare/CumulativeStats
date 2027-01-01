@@ -4,9 +4,9 @@
 #include <QIcon>
 #include <QPointer>
 
-// Not available in older RetroShare versions, the page is always in the main window then
-#if __has_include("retroshare-gui/RsStatisticsPagePlugin.h")
-#include "retroshare-gui/RsStatisticsPagePlugin.h"
+// RsPlugin::qt_statistics_page() is not available in older RetroShare versions, the page is
+// always in the main window then
+#if RS_PLUGIN_API_VERSION >= 0x000102
 #define CUMULATIVESTATS_HAS_STATISTICS_PAGE
 #endif
 
@@ -15,9 +15,6 @@
 class CumulativeStatsStore;
 
 class CumulativeStatsPlugin : public RsPlugin
-#ifdef CUMULATIVESTATS_HAS_STATISTICS_PAGE
-        , public RsStatisticsPagePlugin
-#endif
 {
 public:
     void getPluginVersion(int&, int&, int&, int&) const override;

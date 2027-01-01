@@ -19,7 +19,7 @@ It displays:
 The page is shown in the main window by default (`RsPlugin::qt_page()`). It can be
 moved to the Statistics window with the selector at the bottom of the page, the
 change applies after restarting RetroShare. This needs a RetroShare version with
-`retroshare-gui/RsStatisticsPagePlugin.h`, otherwise the selector is hidden.
+`RsPlugin::qt_statistics_page()` (plugin API 0x000102), otherwise the selector is hidden.
 
 ## Preview
 
