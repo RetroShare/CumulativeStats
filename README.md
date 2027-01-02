@@ -89,6 +89,30 @@ RetroShare plugin settings. Copy the resulting plugin library into the
 RetroShare plugin directory, normally the same `lib/retroshare/plugins`
 directory used by the other plugins.
 
+## Build with CMake
+
+The plugin directory must be `plugins/CumulativeStats` inside the RetroShare source.
+From the plugin directory:
+
+```sh
+cmake -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+```
+
+The plugin library is written to `build/plugins`. Qt 6 is used if it is installed,
+add `-DCMAKE_DISABLE_FIND_PACKAGE_Qt6=ON` for Qt 5.
+
+On Windows, RetroShare must be built with CMake first, because the plugin links
+against it. Its build directory is expected in `Build-cmake`, use
+`-DRS_BUILD_DIR=<path>` for another one.
+
+To build it together with RetroShare (`-DRS_PLUGINS=ON`), add this line next to the
+other plugins in `plugins/CMakeLists.txt`:
+
+```cmake
+add_subdirectory(CumulativeStats)
+```
+
 ## Files
 
 - `CumulativeStatsPlugin.cpp/.h` — RetroShare plugin entry point and metadata;
@@ -101,7 +125,8 @@ directory used by the other plugins.
 - `StatsUtils.cpp/.h` — helpers shared by the pages;
 - `CumulativeStats_images.qrc` and `stats.svg` — plugin page icon;
 - `cumulativestats_version.h.in` — version number of the plugin;
-- `CumulativeStats.pro` — qmake project file.
+- `CumulativeStats.pro` — qmake project file;
+- `CMakeLists.txt` — CMake project file.
 
 ## Notes
 
